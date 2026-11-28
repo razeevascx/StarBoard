@@ -1,7 +1,7 @@
 {
   "name": "starboard-extension",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "A calm, customizable command center for your browser.",
   "homepage": "https://github.com/razeevascx/StarBoard/tree/main/apps/startpage",
   "repository": {
