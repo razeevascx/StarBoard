@@ -14,14 +14,14 @@ const questions: readonly FaqItem[] = [
     question: "How do I install it?",
     answer: (
       <span>
-        Follow the{" "}
+        Visit the{" "}
         <a
           href={installUrl}
           target="_blank"
           rel="noreferrer noopener"
           className="text-ctp-mauve underline underline-offset-4 hover:text-ctp-lavender"
         >
-          setup instructions on GitHub
+          Chrome Web Store listing
         </a>{" "}
         to add StartBoard to your browser.
       </span>

@@ -55,6 +55,12 @@ The extension uses local browser storage for settings and can access real bookma
 
 ## Getting Started
 
+### Install for Chrome
+
+[Add Starboard to Chrome](https://chromewebstore.google.com/detail/starboard/nfmhdppbjkdemgmomoclfnmcndhnfgcg) from the Chrome Web Store.
+
+To run the project locally, follow the setup instructions below.
+
 ### Prerequisites
 
 - Bun 1.x

@@ -59,6 +59,12 @@ The app stores preferences locally and lets you opt into browser permissions onl
 
 ## Getting Started
 
+### Install for Chrome
+
+[Add Starboard to Chrome](https://chromewebstore.google.com/detail/starboard/nfmhdppbjkdemgmomoclfnmcndhnfgcg) from the Chrome Web Store.
+
+To build the extension locally, follow the setup instructions below.
+
 ### Prerequisites
 
 - Bun 1.x
