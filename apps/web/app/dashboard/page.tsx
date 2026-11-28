@@ -4,6 +4,9 @@ import { DashboardCard } from "@/components/dashboard/DashboardCard";
 import { AccountButton } from "@/components/dashboard/AccountButton";
 import { InstallButton } from "@/components/InstallButton";
 import { SectionHeading } from "@/components/SectionHeading";
+import Link from "next/link";
+import { BookmarkCard } from "@/components/dashboard/BookmarkCard";
+import { listBookmarks, listCollections } from "@/lib/library";
 
 export const metadata: Metadata = {
   title: "Dashboard | StartBoard",
@@ -11,8 +14,12 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
-  await auth.protect();
+  const { userId } = await auth.protect();
   const user = await currentUser();
+  const [bookmarks, collections] = await Promise.all([
+    listBookmarks(userId),
+    listCollections(userId),
+  ]);
   const name = user?.firstName || user?.username;
 
   return (
@@ -34,6 +41,21 @@ export default async function DashboardPage() {
             <AccountButton />
           </DashboardCard>
         </div>
+        <section aria-labelledby="recent-bookmarks-title" className="mt-10">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="recent-bookmarks-title" className="text-xl font-semibold tracking-tight">Recent bookmarks</h2>
+            <Link href="/dashboard/bookmarks" className="text-sm text-ctp-mauve hover:text-ctp-lavender hover:underline underline-offset-4">View all</Link>
+          </div>
+          {bookmarks.length ? (
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {bookmarks.slice(0, 6).map((bookmark) => (
+                <BookmarkCard key={bookmark.id} bookmark={bookmark} collections={collections} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-5 text-sm leading-6 text-ctp-subtext0">Your saved bookmarks will appear here. Use the plus button to add your first link, or sync them from the extension.</p>
+          )}
+        </section>
     </>
   );
 }

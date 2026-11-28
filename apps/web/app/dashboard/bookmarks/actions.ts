@@ -39,6 +39,7 @@ async function signedInUser() {
 }
 
 function refreshLibrary() {
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/bookmarks");
   revalidatePath("/dashboard/collections");
   revalidatePath("/dashboard/trash");

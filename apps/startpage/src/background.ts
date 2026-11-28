@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/chrome-extension/client';
 import { extensionApi } from '../lib/browser';
-import { downloadBookmarks, isServerBookmarkCreation, mergeServerBookmarks, readSyncBookmarks, uploadBookmarks, type SyncBookmark } from '../lib/bookmark-sync';
+import { downloadBookmarks, isServerBookmarkCreation, mergeServerBookmarks, readSyncBookmarks, readSyncFolders, uploadBookmarks, type SyncBookmark } from '../lib/bookmark-sync';
 
 const webUrl = import.meta.env.VITE_WEB_URL || 'https://starboard.razeev.com';
 const pendingPrefix = 'bookmarkSyncPending:';
@@ -36,9 +36,10 @@ async function runSync(expectedUserId?: string) {
   try {
     const stored = await storage.get(null);
     const entries = Object.entries(stored).filter(([key]) => key.startsWith(`${pendingPrefix}${userId}:`));
+    const folders = await readSyncFolders();
     for (const [key] of entries) pendingLocalIds.add(key.slice(key.lastIndexOf(':') + 1));
-    if (entries.length > 0) {
-      await uploadBookmarks(entries.map(([, bookmark]) => bookmark as SyncBookmark), token, webUrl);
+    if (entries.length > 0 || folders.length > 0) {
+      await uploadBookmarks(entries.map(([, bookmark]) => bookmark as SyncBookmark), token, webUrl, folders);
       await storage.remove(entries.map(([key]) => key));
       for (const [key] of entries) pendingLocalIds.delete(key.slice(key.lastIndexOf(':') + 1));
     }
@@ -73,6 +74,10 @@ function registerBookmarkListeners() {
   if (listening || !bookmarks) return;
   listening = true;
   bookmarks.onCreated.addListener((id, node) => {
+    if (!node.url) {
+      if (!applyingServer) void enqueueSync().catch(() => undefined);
+      return;
+    }
     if (!node.url || !/^https?:\/\//i.test(node.url) || isServerBookmarkCreation(node)) return;
     pendingLocalIds.add(id);
     void (async () => {

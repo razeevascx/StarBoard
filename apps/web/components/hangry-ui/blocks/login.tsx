@@ -5,7 +5,6 @@ import { Eye, EyeOff } from "lucide-react";
 import { Google, GitHubDark } from "@ridemountainpig/svgl-react";
 import { cn } from "cn";
 import Link from "next/link";
-import { Badge } from "../components/badge";
 import { Banner } from "../components/banner";
 import { Button } from "../components/button";
 import { Card } from "../components/card";
@@ -13,7 +12,10 @@ import { Card } from "../components/card";
 interface LoginProps extends Omit<ComponentProps<"form">, "title" | "action"> {
   title?: string;
   description?: string;
-  brand?: string;
+  brand?: ReactNode;
+  brandTagline?: string;
+  asideFooter?: ReactNode;
+  asideBackground?: ReactNode;
   showSocial?: boolean;
   onProviderLogin?: (provider: "google" | "github") => void;
   loading?: boolean;
@@ -28,6 +30,9 @@ function LoginLayout({
   title = "Welcome back",
   description = "Sign in to pick up where you left off.",
   brand = "Studio",
+  brandTagline,
+  asideFooter,
+  asideBackground,
   showSocial = true,
   onProviderLogin,
   loading = false,
@@ -45,28 +50,37 @@ function LoginLayout({
       <div
         className={cn(
           layout === "split" &&
-            "grid min-h-dvh min-w-0 grid-cols-1 grid-rows-[auto_1fr] bg-ctp-mantle @3xl:grid-cols-2 @3xl:grid-rows-1",
+            "grid min-h-dvh min-w-0 grid-cols-1 bg-ctp-mantle @3xl:grid-cols-2",
         )}
       >
         {layout === "split" && (
-          <aside className="flex min-w-0 flex-col justify-between gap-10 border-b border-ctp-surface1/60 bg-ctp-crust/40 p-6 sm:p-10 @3xl:border-r @3xl:border-b-0 @3xl:p-16">
+          <aside className="surface-raised relative isolate hidden min-w-0 flex-col justify-between gap-10 rounded-md border-0 p-6 shadow-none sm:p-10 @3xl:flex @3xl:p-16">
+            {asideBackground && <div aria-hidden="true" className="absolute inset-px -z-10 overflow-hidden rounded-[inherit]">{asideBackground}</div>}
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/"
-                className="text-base font-semibold tracking-tight text-ctp-mauve"
+                className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-ctp-text"
               >
                 {brand}
               </Link>
-              <Badge variant="purple">Bookmark library</Badge>
+              {brandTagline && (
+                <span className="min-w-0 flex-1 text-sm leading-6 text-ctp-subtext0">
+                  <span aria-hidden="true" className="mr-3 text-ctp-surface1">|</span>
+                  {brandTagline}
+                </span>
+              )}
             </div>
-            <div className="hidden max-w-xl @3xl:block">
-              <h1 className="text-3xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-4xl @3xl:text-5xl">
-                Save every link worth keeping.
-              </h1>
-              <p className="mt-5 max-w-sm text-sm leading-7 text-ctp-subtext1 sm:text-base">
-                Save what matters, organize it your way, and find it when you
-                need it.
-              </p>
+            <div>
+              <div className="hidden max-w-xl @3xl:block">
+                <h1 className="text-3xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-4xl @3xl:text-5xl">
+                  Save every link worth keeping.
+                </h1>
+                <p className="mt-5 max-w-sm text-sm leading-7 text-ctp-subtext1 sm:text-base">
+                  Save what matters, organize it your way, and find it when you
+                  need it.
+                </p>
+              </div>
+              {asideFooter && <div className="@3xl:mt-8">{asideFooter}</div>}
             </div>
           </aside>
         )}
@@ -76,7 +90,7 @@ function LoginLayout({
           className={cn(
             "mx-auto max-w-md!",
             layout === "split" &&
-              "m-0! flex min-w-0 max-w-none! flex-col justify-center border-0 bg-transparent p-6 shadow-none [&>div]:h-auto sm:p-10 @3xl:p-16",
+              "m-0! flex min-w-0 max-w-none! flex-col justify-center rounded-md border-0 bg-transparent p-6 shadow-none [&>div]:h-auto sm:p-10 @3xl:p-16",
             layout === "minimal" &&
               "border-0 bg-transparent! text-foreground shadow-none",
           )}

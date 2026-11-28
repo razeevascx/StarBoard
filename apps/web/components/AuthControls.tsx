@@ -24,6 +24,7 @@ export function AuthControls({ onNavigate }: { onNavigate?: () => void } = {}) {
         >
           Dashboard
         </Link>
+        <span aria-hidden="true" className="mr-2 text-ctp-surface1">|</span>
         <UserMenu />
       </Show>
     </div>

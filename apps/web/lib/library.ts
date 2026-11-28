@@ -1,9 +1,13 @@
 import "server-only";
 
 import { sql } from "@/db";
+import { groupImportedCollections, type StoredCollection } from "./collection-groups";
 
 export type Collection = {
   id: string;
+  parentId: string | null;
+  sourceId: string | null;
+  memberIds: string[];
   name: string;
   description: string | null;
   color: string | null;
@@ -25,6 +29,12 @@ export type ImportedBookmark = {
   url: string;
   folderSourceId: string | null;
   folderName: string | null;
+};
+
+export type ImportedFolder = {
+  sourceId: string;
+  name: string;
+  parentSourceId: string | null;
 };
 
 type Profile = {
@@ -52,13 +62,15 @@ export async function listCollections(clerkUserId: string): Promise<Collection[]
   const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`SELECT collections.id, collections.name, collections.description, collections.color,
+    tx`SELECT collections.id, collections.source_id AS "sourceId", parent.id AS "parentId", collections.name, collections.description, collections.color,
           count(bookmarks.id)::int AS "bookmarkCount"
-       FROM collections LEFT JOIN bookmarks ON bookmarks.collection_id = collections.id
+       FROM collections LEFT JOIN collections parent ON parent.source_id = collections.parent_source_id
+         AND parent.owner_id = collections.owner_id
+       LEFT JOIN bookmarks ON bookmarks.collection_id = collections.id
          AND bookmarks.deleted_at IS NULL
-       GROUP BY collections.id ORDER BY collections.created_at DESC`,
+       GROUP BY collections.id, parent.id ORDER BY collections.created_at DESC`,
   ]);
-  return (results[2] ?? []) as Collection[];
+  return groupImportedCollections((results[2] ?? []) as StoredCollection[]);
 }
 
 export async function createCollection(clerkUserId: string, name: string, description: string | null, color: string) {
@@ -71,11 +83,19 @@ export async function createCollection(clerkUserId: string, name: string, descri
   ]);
 }
 
-export async function importBookmarks(clerkUserId: string, items: ImportedBookmark[]) {
+export async function importBookmarks(clerkUserId: string, items: ImportedBookmark[], folders: ImportedFolder[] = []) {
   const payload = JSON.stringify(items);
   await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`INSERT INTO collections (owner_id, source_id, name, parent_source_id)
+       SELECT users.id, incoming."sourceId", incoming.name, incoming."parentSourceId"
+       FROM app_users users
+       CROSS JOIN jsonb_to_recordset(${JSON.stringify(folders)}::jsonb)
+         AS incoming("sourceId" text, name text, "parentSourceId" text)
+       WHERE users.clerk_user_id = ${clerkUserId}
+       ON CONFLICT (owner_id, source_id) DO UPDATE
+         SET name = EXCLUDED.name, parent_source_id = EXCLUDED.parent_source_id, updated_at = now()`,
     tx`INSERT INTO collections (owner_id, source_id, name)
        SELECT DISTINCT users.id, incoming."folderSourceId", incoming."folderName"
        FROM app_users users
@@ -102,6 +122,7 @@ export async function importBookmarks(clerkUserId: string, items: ImportedBookma
 }
 
 export async function listBookmarks(clerkUserId: string): Promise<SavedBookmark[]> {
+  const collections = await listCollections(clerkUserId);
   const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
@@ -112,24 +133,28 @@ export async function listBookmarks(clerkUserId: string): Promise<SavedBookmark[
        WHERE bookmarks.deleted_at IS NULL
        ORDER BY bookmarks.created_at DESC, bookmarks.id DESC`,
   ]);
-  return (results[2] ?? []) as SavedBookmark[];
+  const canonicalIds = new Map(collections.flatMap((collection) => collection.memberIds.map((id) => [id, collection.id] as const)));
+  return ((results[2] ?? []) as SavedBookmark[]).map((bookmark) => ({
+    ...bookmark,
+    collectionId: bookmark.collectionId ? canonicalIds.get(bookmark.collectionId) ?? bookmark.collectionId : null,
+  }));
 }
 
 export async function getCollectionWithBookmarks(clerkUserId: string, collectionId: string) {
+  const collections = await listCollections(clerkUserId);
+  const collection = collections.find((item) => item.memberIds.includes(collectionId));
+  if (!collection) return null;
   const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`SELECT id, name, description FROM collections WHERE id = ${collectionId}`,
     tx`SELECT bookmarks.id, bookmarks.title, bookmarks.url, bookmarks.description,
          collections.id AS "collectionId", collections.name AS "collectionName",
          collections.color AS "collectionColor"
        FROM bookmarks JOIN collections ON collections.id = bookmarks.collection_id
-       WHERE bookmarks.collection_id = ${collectionId} AND bookmarks.deleted_at IS NULL
+       WHERE bookmarks.collection_id = ANY(${collection.memberIds}::uuid[]) AND bookmarks.deleted_at IS NULL
        ORDER BY bookmarks.created_at DESC, bookmarks.id DESC`,
   ]);
-  const collection = results[2]?.[0] as Pick<Collection, "id" | "name" | "description"> | undefined;
-  if (!collection) return null;
-  return { collection, bookmarks: (results[3] ?? []) as SavedBookmark[] };
+  return { collection, bookmarks: ((results[2] ?? []) as SavedBookmark[]).map((bookmark) => ({ ...bookmark, collectionId: collection.id })) };
 }
 
 export type BookmarkInput = {

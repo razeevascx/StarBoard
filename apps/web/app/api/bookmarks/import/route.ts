@@ -1,6 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { ensureProfile, importBookmarks, listBookmarks, type ImportedBookmark } from "@/lib/library";
+import { ensureProfile, importBookmarks, listBookmarks, listCollections, type ImportedBookmark, type ImportedFolder } from "@/lib/library";
 
 function corsHeaders(request: Request) {
   const configured = process.env.BOOKMARK_SYNC_ALLOWED_ORIGINS ?? "";
@@ -37,8 +37,19 @@ export async function GET(request: Request) {
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "Sign in required." }, { status: 401, headers: headers ?? {} });
 
-  const bookmarks = await listBookmarks(userId);
-  return Response.json({ bookmarks }, { headers: headers ?? {} });
+  const [bookmarks, collections] = await Promise.all([listBookmarks(userId), listCollections(userId)]);
+  const byId = new Map(collections.map((collection) => [collection.id, collection]));
+  return Response.json({ bookmarks: bookmarks.map((bookmark) => {
+    const collectionPath: { id: string; name: string }[] = [];
+    const seen = new Set<string>();
+    let collection = bookmark.collectionId ? byId.get(bookmark.collectionId) : undefined;
+    while (collection && !seen.has(collection.id)) {
+      seen.add(collection.id);
+      collectionPath.unshift({ id: collection.id, name: collection.name });
+      collection = collection.parentId ? byId.get(collection.parentId) : undefined;
+    }
+    return { ...bookmark, collectionPath };
+  }) }, { headers: headers ?? {} });
 }
 
 export async function POST(request: Request) {
@@ -57,6 +68,16 @@ export async function POST(request: Request) {
   }
 
   const items = (body as { bookmarks?: unknown } | null)?.bookmarks;
+  const folders = (body as { folders?: unknown } | null)?.folders ?? [];
+  if (!Array.isArray(folders) || folders.length > 500 || folders.some((folder) =>
+    !folder || typeof folder !== "object" ||
+    typeof folder.sourceId !== "string" || !folder.sourceId || folder.sourceId.length > 200 ||
+    typeof folder.name !== "string" || !folder.name.trim() || folder.name.length > 120 ||
+    (folder.parentSourceId !== null && (typeof folder.parentSourceId !== "string" ||
+      !folder.parentSourceId || folder.parentSourceId.length > 200 || folder.parentSourceId === folder.sourceId))
+  ) || new Set(folders.map((folder) => folder.sourceId)).size !== folders.length) {
+    return Response.json({ error: "Invalid folder batch." }, { status: 400, headers: headers ?? {} });
+  }
   if (!Array.isArray(items) || items.length > 500 || items.some((item) => {
     if (!item || typeof item !== "object") return true;
     const folderSourceId = item.folderSourceId ?? null;
@@ -83,7 +104,8 @@ export async function POST(request: Request) {
     ...item,
     folderSourceId: item.folderSourceId ?? null,
     folderName: item.folderName ?? null,
-  })));
+  })), folders as ImportedFolder[]);
+  revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/bookmarks");
   revalidatePath("/dashboard/collections");
   return Response.json({ imported: items.length }, { headers: headers ?? {} });

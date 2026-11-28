@@ -6,6 +6,13 @@
 */
 @import "@catppuccin/tailwindcss/mocha.css";
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility image-clock-text {
   & > div,
   & > div > div {

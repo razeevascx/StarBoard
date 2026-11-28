@@ -13,13 +13,14 @@ export default async function CollectionsPage() {
   if (!userId) return null;
 
   const collections = await listCollections(userId);
+  const roots = collections.filter((collection) => !collection.parentId);
 
   return (
     <>
       <SectionHeading as="h1" id="collections-title" title="Collections" description="Organize your bookmarks into folders." />
       {collections.length ? (
         <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {collections.map((collection) => (
+          {roots.map((collection) => (
             <li key={collection.id}>
               <FolderCard
                 href={`/dashboard/collections/${collection.id}`}

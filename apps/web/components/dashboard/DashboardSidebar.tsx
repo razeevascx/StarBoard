@@ -88,15 +88,7 @@ export function DashboardSidebar({
             Folders
           </summary>
           <div className="ml-5 space-y-1 border-l border-ctp-surface1/60 pl-2">
-            {collections.map((collection) => {
-              const href = `/dashboard/collections/${collection.id}`;
-              const active = pathname === href;
-              const color = collectionColor(collection.id, collection.color);
-              return <Link key={collection.id} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-10 min-w-0 items-center gap-3 px-3 py-2 text-sm leading-normal transition-colors ${active ? "bg-ctp-surface0 font-medium text-ctp-text" : "text-ctp-subtext1 hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V4h6l2 3h10v13H3V7Z" /></svg>
-                <span className="truncate">{collection.name}</span>
-              </Link>;
-            })}
+            <FolderLinks collections={collections} pathname={pathname} />
             {!collections.length && <p className="px-3 text-xs leading-normal text-ctp-subtext0">No folders yet</p>}
           </div>
         </details>
@@ -128,4 +120,39 @@ export function DashboardSidebar({
       </div>
     </aside>
   );
+}
+
+function FolderLinks({ collections, pathname, parentId = null, ancestors = [] }: {
+  collections: Collection[];
+  pathname: string;
+  parentId?: string | null;
+  ancestors?: string[];
+}) {
+  const ids = new Set(collections.map((collection) => collection.id));
+  return collections.filter((collection) =>
+    (collection.parentId && ids.has(collection.parentId) ? collection.parentId : null) === parentId
+    && !ancestors.includes(collection.id)
+  ).map((collection) => {
+    const href = `/dashboard/collections/${collection.id}`;
+    const active = pathname === href;
+    const hasChildren = collections.some((child) => child.parentId === collection.id);
+    const link = (
+      <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm leading-normal transition-colors ${active ? "bg-ctp-surface0 font-medium text-ctp-text" : "text-ctp-subtext1 hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke={collectionColor(collection.id, collection.color)} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V4h6l2 3h10v13H3V7Z" /></svg>
+        <span className="truncate">{collection.name}</span>
+      </Link>
+    );
+    if (!hasChildren) return <div key={collection.id}>{link}</div>;
+    return (
+        <details key={collection.id} className="[&[open]>summary>svg]:rotate-90">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md text-ctp-subtext0 hover:bg-ctp-surface0/50 hover:text-ctp-text [&::-webkit-details-marker]:hidden">
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 motion-safe:transition-transform" />
+            {link}
+          </summary>
+          <div className="ml-3 space-y-1 border-l border-ctp-surface1/60 pl-2">
+            <FolderLinks collections={collections} pathname={pathname} parentId={collection.id} ancestors={[...ancestors, collection.id]} />
+          </div>
+        </details>
+    );
+  });
 }

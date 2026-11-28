@@ -14,6 +14,7 @@ export const collections = pgTable("collections", {
   id: uuid("id").defaultRandom().primaryKey(),
   ownerId: uuid("owner_id").notNull().references(() => appUsers.id, { onDelete: "cascade" }),
   sourceId: text("source_id"),
+  parentSourceId: text("parent_source_id"),
   name: varchar("name", { length: 120 }).notNull(),
   description: varchar("description", { length: 500 }),
   color: varchar("color", { length: 32 }),
@@ -23,6 +24,7 @@ export const collections = pgTable("collections", {
   uniqueIndex("collections_manual_owner_name_key").on(table.ownerId, table.name).where(sql`${table.sourceId} IS NULL`),
   uniqueIndex("collections_owner_source_key").on(table.ownerId, table.sourceId),
   index("collections_owner_created_at_idx").on(table.ownerId, table.createdAt),
+  index("collections_owner_parent_source_idx").on(table.ownerId, table.parentSourceId),
 ]);
 
 export const bookmarks = pgTable("bookmarks", {

@@ -5,6 +5,7 @@ const ACTIVE_FOLDER_KEY = "startpage-active-bookmark-folder";
 export interface FolderItem {
   id: string;
   title: string;
+  parentId?: string | null;
   count?: number;
 }
 
@@ -45,11 +46,11 @@ export function getBookmarksBar(tree: chrome.bookmarks.BookmarkTreeNode[]) {
 
 export function getBookmarkFolders(tree: chrome.bookmarks.BookmarkTreeNode[]): FolderItem[] {
   const folders: FolderItem[] = [];
-  function visit(nodes: chrome.bookmarks.BookmarkTreeNode[]) {
+  function visit(nodes: chrome.bookmarks.BookmarkTreeNode[], parentId: string | null = null) {
     for (const node of nodes) {
       if (node.url || node.unmodifiable) continue;
-      folders.push({ id: node.id, title: node.title });
-      visit(node.children ?? []);
+      folders.push({ id: node.id, title: node.title, parentId, count: countBookmarkLinks(node) });
+      visit(node.children ?? [], node.id);
     }
   }
   visit(tree[0]?.children ?? []);
@@ -69,49 +70,8 @@ export function getTopLevelFolders(
   otherBookmarks?: chrome.bookmarks.BookmarkTreeNode,
   rootFolders: chrome.bookmarks.BookmarkTreeNode[] = [],
 ) {
-  const categories: FolderItem[] = [];
-
-  const bookmarksBarCount = countBookmarkLinks(bookmarksBar);
-  if (bookmarksBarCount > 0) {
-    categories.push({
-      id: bookmarksBar!.id,
-      title: bookmarksBar!.title || "Bookmarks Bar",
-      count: bookmarksBarCount,
-    });
-  }
-
-  const otherBookmarksCount = countBookmarkLinks(otherBookmarks);
-  if (otherBookmarksCount > 0) {
-    categories.push({
-      id: otherBookmarks!.id,
-      title: otherBookmarks!.title || "Other Bookmarks",
-      count: otherBookmarksCount,
-    });
-  }
-
-  for (const folder of rootFolders) {
-    const count = countBookmarkLinks(folder);
-    if (
-      !folder.url &&
-      folder.id !== bookmarksBar?.id &&
-      folder.id !== otherBookmarks?.id &&
-      count > 0
-    ) {
-      categories.push({ id: folder.id, title: folder.title, count });
-    }
-  }
-
-  const subfolders =
-    bookmarksBar?.children
-      ?.filter((bm) => !bm.url)
-      .map((bm) => ({
-        id: bm.id,
-        title: bm.title,
-        count: countBookmarkLinks(bm),
-      }))
-      .filter((folder) => folder.count > 0) ?? [];
-
-  return [...categories, ...subfolders];
+  const roots = rootFolders.length ? rootFolders : [bookmarksBar, otherBookmarks].filter((folder): folder is chrome.bookmarks.BookmarkTreeNode => Boolean(folder));
+  return getBookmarkFolders([{ id: "0", title: "", children: roots }] as chrome.bookmarks.BookmarkTreeNode[]);
 }
 
 export function getInitialFolderId(
@@ -120,7 +80,7 @@ export function getInitialFolderId(
 ) {
   try {
     const saved = globalThis.localStorage?.getItem(ACTIVE_FOLDER_KEY);
-    if (saved && folders.some((folder) => folder.id === saved && (folder.count ?? 0) > 0)) return saved;
+    if (saved && folders.some((folder) => folder.id === saved)) return saved;
   } catch {
     // Browsing still works when persistent storage is unavailable.
   }

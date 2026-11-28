@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { Brand } from "@/components/Brand";
 import { PanelLeftOpen } from "lucide-react";
 import { CreateButton } from "@/components/dashboard/CreateButton";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -135,9 +135,7 @@ export function DashboardShell({
         <main className="relative min-w-0 flex-1 px-4 pb-6 pt-20 sm:px-8 sm:pb-12 sm:pt-24 md:py-12">
           {(!desktop || !open) && (
             <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 border-b border-ctp-surface1/40 bg-ctp-base px-4 py-3 md:inset-auto md:left-4 md:top-3 md:justify-start md:border-0 md:bg-transparent md:p-0">
-            <Link href="/" aria-label="StartBoard home" className="inline-flex size-9 items-center justify-center text-2xl text-ctp-mauve">
-              <span aria-hidden="true">✦</span>
-            </Link>
+            <Brand showWordmark={false} />
             <button
               type="button"
               onClick={() => desktop ? setSidebarOpen(true) : setMobilePath(pathname)}

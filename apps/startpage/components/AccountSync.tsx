@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth, useClerk, useUser } from '@clerk/chrome-extension';
+import { Google } from '@ridemountainpig/svgl-react';
 import { ArrowUpRight, CloudUpload, LogOut, RefreshCw, UserRound } from 'lucide-react';
 import { extensionApi, extensionUrl, supportsBookmarkAccess } from '../lib/browser';
 import { Card, CardTitle } from './hangry-ui/components/card';
@@ -186,7 +187,9 @@ export default function AccountSync() {
           <CardTitle>Bring your bookmarks with you</CardTitle>
           <p className="mt-2 max-w-md text-sm leading-6 text-ctp-subtext0">Sign in to keep this browser aligned with your dashboard bookmarks. Sync starts after you grant bookmark access.</p>
           <button type="button" onClick={() => void signInWithGoogle()} disabled={signingIn} className="mt-6 inline-flex min-h-11 items-center self-start gap-2 rounded-md bg-ctp-mauve px-5 text-xs font-bold text-ctp-base transition-colors hover:bg-ctp-lavender focus-visible:outline-2 focus-visible:outline-ctp-mauve disabled:opacity-60">
-            <UserRound className="size-4" aria-hidden="true" />
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-white">
+              <Google width={16} height={16} />
+            </span>
             {signingIn ? 'Opening Starboard…' : 'Continue with Google'}
           </button>
           {signInError && <p role="alert" className="mt-3 text-xs text-ctp-red">{signInError}</p>}

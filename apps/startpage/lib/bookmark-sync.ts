@@ -16,6 +16,27 @@ export type SyncBookmark = {
   folderName: string | null;
 };
 
+export type SyncFolder = { sourceId: string; name: string; parentSourceId: string | null };
+
+export function collectSyncFolders(tree: chrome.bookmarks.BookmarkTreeNode[], installationId: string): SyncFolder[] {
+  const folders: SyncFolder[] = [];
+  const visit = (nodes: chrome.bookmarks.BookmarkTreeNode[], parentSourceId: string | null) => {
+    for (const node of nodes) {
+      if (node.url) continue;
+      const sourceId = node.title ? `${installationId}:${node.id}` : parentSourceId;
+      if (node.title && sourceId) folders.push({ sourceId, name: node.title.slice(0, 120), parentSourceId });
+      if (node.children) visit(node.children, sourceId);
+    }
+  };
+  visit(tree, null);
+  return folders;
+}
+
+export async function readSyncFolders(): Promise<SyncFolder[]> {
+  const [tree, installationId] = await Promise.all([readBookmarkTree(), getInstallationId()]);
+  return collectSyncFolders(tree, installationId);
+}
+
 async function readBookmarkTree(): Promise<
   chrome.bookmarks.BookmarkTreeNode[]
 > {
@@ -93,13 +114,14 @@ export async function uploadBookmarks(
   bookmarks: SyncBookmark[],
   token: string,
   webUrl: string,
+  folders: SyncFolder[] = [],
 ) {
   const target = new URL(webUrl).origin;
   const extensionPage = extensionApi?.runtime?.id
     ? new URL(extensionApi.runtime.getURL('index.html'))
     : null;
   const origin = extensionPage ? `${extensionPage.protocol}//${extensionPage.host}` : 'your extension origin';
-  for (let offset = 0; offset < bookmarks.length; offset += 500) {
+  for (let offset = 0; offset < Math.max(bookmarks.length, folders.length); offset += 500) {
     const batch = bookmarks.slice(offset, offset + 500);
     let response: Response;
     try {
@@ -109,7 +131,7 @@ export async function uploadBookmarks(
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ bookmarks: batch }),
+        body: JSON.stringify({ bookmarks: batch, folders: folders.slice(offset, offset + 500) }),
       });
     } catch {
       throw new Error(`Cannot reach ${target}. Check your connection, reload the extension, and allow ${origin} in the web app's BOOKMARK_SYNC_ALLOWED_ORIGINS setting.`);
@@ -132,6 +154,7 @@ export type ServerBookmark = {
   url: string;
   collectionId: string | null;
   collectionName: string | null;
+  collectionPath?: { id: string; name: string }[];
 };
 
 export async function downloadBookmarks(
@@ -150,9 +173,10 @@ export async function downloadBookmarks(
     throw new Error(typeof result?.error === "string" ? result.error : "Could not download bookmarks.");
   if (!Array.isArray(result?.bookmarks) || result.bookmarks.some((bookmark: unknown) => {
     if (typeof bookmark !== "object" || bookmark === null) return true;
-    const { id, url, title, collectionName } = bookmark as Partial<ServerBookmark>;
+    const { id, url, title, collectionName, collectionPath } = bookmark as Partial<ServerBookmark>;
     return typeof id !== 'string' || !id || typeof url !== "string" || !normalizeSyncUrl(url) || typeof title !== "string" ||
-      (collectionName !== null && typeof collectionName !== "string");
+      (collectionName !== null && typeof collectionName !== "string") ||
+      (collectionPath !== undefined && (!Array.isArray(collectionPath) || collectionPath.length > 100 || collectionPath.some((folder) => !folder || typeof folder.id !== "string" || !folder.id || typeof folder.name !== "string" || !folder.name.trim() || folder.name.length > 120)));
   })) {
     throw new Error(`Unexpected sync response from ${target}. Use the public dashboard URL.`);
   }
@@ -198,27 +222,13 @@ export async function mergeServerBookmarks(
         if (url) existingUrls.add(url);
         if (storedIds.has(node.id)) downloadedIds.add(node.id);
       } else if (node.title) {
-        const name = normalizeFolderName(node.title);
+        const name = JSON.stringify([node.parentId ?? tree[0]?.id, normalizeFolderName(node.title)]);
         if (!folders.has(name)) folders.set(name, node.id);
       }
       if (node.children) visit(node.children);
     }
   };
   visit(tree);
-
-  // Only a validated, successful server snapshot may drive local deletions.
-  // Leave browser-internal bookmarks and folders alone.
-  for (const node of localBookmarks) {
-    const url = normalizeSyncUrl(node.url!);
-    if (!url) continue;
-    const serverBookmark = serverByUrl.get(url);
-    if (!serverBookmark && !pendingLocalIds.has(node.id)) {
-      await extensionApi.bookmarks.remove(node.id);
-      downloadedIds.delete(node.id);
-    } else if (serverBookmark && node.title !== serverBookmark.title) {
-      await extensionApi.bookmarks.update(node.id, { title: serverBookmark.title });
-    }
-  }
 
   const root = tree[0];
   const bar = root?.children?.find((node) => node.id === "1" || node.id === "toolbar_____")
@@ -231,27 +241,49 @@ export async function mergeServerBookmarks(
   const saveDownloadedIds = () => storage.set({ [downloadedIdsKey]: [...downloadedIds] });
   if (storedIds.size !== downloadedIds.size) await saveDownloadedIds();
 
+  const resolveParent = async (bookmark: ServerBookmark) => {
+    const path = bookmark.collectionPath ?? (bookmark.collectionName ? [{ id: bookmark.collectionId ?? "legacy", name: bookmark.collectionName }] : []);
+    let parentId = defaultParentId;
+    for (const [index, folder] of path.entries()) {
+      // Browser-owned roots already exist and cannot be recreated under the bar.
+      const browserRoot = index === 0 ? root?.children?.find((node) => !node.url && normalizeFolderName(node.title) === normalizeFolderName(folder.name)) : undefined;
+      if (browserRoot) { parentId = browserRoot.id; continue; }
+      const key = JSON.stringify([parentId, normalizeFolderName(folder.name)]);
+      let id = folders.get(key);
+      if (!id) {
+        const created = await extensionApi!.bookmarks.create({ parentId, title: folder.name });
+        id = created.id;
+        folders.set(key, id);
+      }
+      parentId = id;
+    }
+    return parentId;
+  };
+
+  // Only a validated, successful server snapshot may drive local deletions.
+  // Leave browser-internal bookmarks and folders alone.
+  for (const node of localBookmarks) {
+    const url = normalizeSyncUrl(node.url!);
+    if (!url) continue;
+    const serverBookmark = serverByUrl.get(url);
+    if (!serverBookmark && !pendingLocalIds.has(node.id)) {
+      await extensionApi.bookmarks.remove(node.id);
+      downloadedIds.delete(node.id);
+    } else if (serverBookmark) {
+      if (node.title !== serverBookmark.title) await extensionApi.bookmarks.update(node.id, { title: serverBookmark.title });
+      if (storedIds.has(node.id) && serverBookmark.collectionPath && extensionApi.bookmarks.move) {
+        const parentId = await resolveParent(serverBookmark);
+        if (node.parentId !== parentId) await extensionApi.bookmarks.move(node.id, { parentId });
+      }
+    }
+  }
+
   let added = 0;
   for (const bookmark of bookmarks) {
     const url = normalizeSyncUrl(bookmark.url);
     if (!url || existingUrls.has(url)) continue;
 
-    let parentId = defaultParentId;
-    const folderName = bookmark.collectionName?.trim();
-    if (folderName) {
-      const normalizedName = normalizeFolderName(folderName);
-      const existingFolderId = folders.get(normalizedName);
-      if (existingFolderId) {
-        parentId = existingFolderId;
-      } else {
-        const folder = await extensionApi.bookmarks.create({
-          parentId: defaultParentId,
-          title: folderName,
-        });
-        folders.set(normalizedName, folder.id);
-        parentId = folder.id;
-      }
-    }
+    const parentId = await resolveParent(bookmark);
 
     creatingServerUrls.add(url);
     let localBookmark: chrome.bookmarks.BookmarkTreeNode;
