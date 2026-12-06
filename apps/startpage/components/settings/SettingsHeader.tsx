@@ -21,7 +21,11 @@ export default function SettingsHeader({ onClose }: SettingsHeaderProps) {
         <h2 className="text-2xl font-black text-ctp-text uppercase tracking-tighter">Settings</h2>
         <TabsList aria-label="Settings sections" className="max-w-full justify-start overflow-x-auto">
           {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="shrink-0 flex-none px-3 py-1.5 text-[10px] font-black uppercase tracking-widest">
+            <TabsTrigger
+              key={tab}
+              value={tab}
+              className="shrink-0 flex-none px-3 py-1.5 text-[10px] font-black uppercase tracking-widest data-active:border-ctp-surface1/50 data-active:bg-(--card)/60 data-active:text-ctp-text data-active:shadow-sm data-active:backdrop-blur-xl"
+            >
               {TAB_LABELS[tab]}
             </TabsTrigger>
           ))}

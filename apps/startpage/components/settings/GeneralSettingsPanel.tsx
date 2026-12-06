@@ -31,6 +31,33 @@ export default function GeneralSettingsPanel({
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-300">
       <section>
+        <h3 className="text-[10px] font-bold text-ctp-overlay1 uppercase tracking-[0.2em] mb-4">Browser Permissions</h3>
+        <div className="space-y-3">
+          <Card size="sm" className={cn(
+            "max-w-none flex-row items-center justify-between gap-2 px-3 py-2",
+            !isBookmarkSupported && "opacity-50 grayscale cursor-not-allowed"
+          )}>
+            <div className="space-y-1">
+              <span className="text-xs font-bold text-ctp-text">Browser Bookmarks</span>
+            </div>
+            <button
+              type="button"
+              disabled={!isBookmarkSupported}
+              aria-pressed={hasPermission.bookmarks}
+              aria-label={`Browser bookmarks ${hasPermission.bookmarks ? 'on' : 'off'}`}
+              onClick={() => onTogglePermission('bookmarks', !hasPermission.bookmarks)}
+              className="group inline-flex min-w-16 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs font-bold text-ctp-subtext1 transition-colors hover:bg-ctp-surface0 disabled:pointer-events-none"
+            >
+              <span>{hasPermission.bookmarks ? 'ON' : 'OFF'}</span>
+              <span aria-hidden="true" className={cn("flex h-5 w-8 shrink-0 items-center rounded-md px-1 transition-colors", hasPermission.bookmarks ? "bg-ctp-mauve" : "bg-ctp-overlay0")}>
+                <span className={cn("size-3 rounded-md bg-ctp-base shadow-sm transition-transform", hasPermission.bookmarks ? "translate-x-3" : "translate-x-0")} />
+              </span>
+            </button>
+          </Card>
+        </div>
+      </section>
+
+      <section>
         <h3 className="text-[10px] font-bold text-ctp-overlay1 uppercase tracking-[0.2em] mb-4">Toggle Components</h3>
         <div className="grid grid-cols-2 gap-3">
           {toggleEntries.map(([key, value]) => (
@@ -127,42 +154,6 @@ export default function GeneralSettingsPanel({
         </div>
       </section>
 
-      <section className="pt-4 border-t border-ctp-surface1/30">
-        <h3 className="text-[10px] font-bold text-ctp-overlay1 uppercase tracking-[0.2em] mb-4">Browser Permissions</h3>
-        <div className="space-y-3">
-          <Card size="sm" className={cn(
-            "max-w-none flex-row items-center justify-between gap-3",
-            !isBookmarkSupported && "opacity-50 grayscale cursor-not-allowed"
-          )}>
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-ctp-text">Browser Bookmarks</span>
-              <p className="text-[10px] text-ctp-subtext0 uppercase tracking-wider">
-                {isBookmarkSupported ? "Access your browser bookmarks" : "Not supported in this browser"}
-              </p>
-              {!hasPermission.bookmarks && config.showBookmarks && (
-                <p className="text-[10px] text-ctp-subtext0">Using sample bookmarks because browser permission is not granted.</p>
-              )}
-            </div>
-            {hasPermission.bookmarks ? (
-              <button
-                disabled={!isBookmarkSupported}
-                onClick={() => onTogglePermission('bookmarks', false)}
-                className="rounded-md px-4 py-2 bg-ctp-red/20 text-ctp-red text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-lg shadow-ctp-red/10 disabled:pointer-events-none"
-              >
-                Disable
-              </button>
-            ) : (
-              <button
-                disabled={!isBookmarkSupported}
-                onClick={() => onTogglePermission('bookmarks', true)}
-                className="rounded-md px-4 py-2 bg-ctp-mauve text-ctp-base text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-lg shadow-ctp-mauve/20 disabled:pointer-events-none"
-              >
-                Enable
-              </button>
-            )}
-          </Card>
-        </div>
-      </section>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { memo } from 'react';
 import Box from './Box';
 import { ICON_MAP } from '../lib/quicklinks';
 import type { LinkItem } from '../lib/quicklinks';
-import { getFaviconUrl, handleFaviconError } from '../lib/favicon';
+import Favicon from './Favicon';
 
 interface NavbarProps {
   className?: string;
@@ -30,7 +30,7 @@ const Navbar = memo(function Navbar({
     <>
     <nav
       className={cn(
-        "fixed top-0 left-0 w-full h-16 z-50 px-8 flex items-center justify-between bg-ctp-mantle/30 backdrop-blur-xl ",
+        "fixed top-0 left-0 w-full h-16 z-50 px-8 flex items-center justify-between",
         className,
       )}
     >
@@ -45,7 +45,7 @@ const Navbar = memo(function Navbar({
         title={showSidebarToggle ? (sidebarOpen ? 'Close bookmark sidebar' : 'Open bookmark sidebar') : 'Starboard home'}
         className="group/brand relative flex size-10 shrink-0 items-center justify-center rounded-md text-ctp-mauve hover:bg-ctp-surface0 focus-visible:outline-2 focus-visible:outline-ctp-mauve"
       >
-        <img src="favicon.svg" alt="" className={cn('size-9', showSidebarToggle && 'group-hover/brand:opacity-0 group-focus-visible/brand:opacity-0')} />
+        <img src="icons/128.png" alt="" className={cn('size-9', showSidebarToggle && 'group-hover/brand:opacity-0 group-focus-visible/brand:opacity-0')} />
         {showSidebarToggle && (sidebarOpen
           ? <PanelLeftClose aria-hidden="true" className="absolute size-5 opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100" />
           : <PanelLeftOpen aria-hidden="true" className="absolute size-5 opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100" />)}
@@ -67,9 +67,8 @@ const Navbar = memo(function Navbar({
                   {Icon ? (
                     <Icon className="w-full h-full" />
                   ) : (
-                    <img
-                      src={getFaviconUrl(link.url ?? "")}
-                      onError={handleFaviconError}
+                    <Favicon
+                      url={link.url ?? ""}
                       alt=""
                       className="w-full h-full object-contain"
                     />
