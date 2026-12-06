@@ -88,8 +88,8 @@ const QuickLinks = memo(function QuickLinks({
                   <Folder className="size-14" />
                 </div>
               ) : (
-                <div className="flex h-full w-full items-center justify-center rounded-md border border-ctp-surface1/40 bg-(--card)/60 p-3 shadow-sm backdrop-blur-md">
-                  <Favicon url={app.url ?? ""} alt="" className="size-full rounded-md object-contain p-3" />
+                <div className="flex h-full w-full items-center justify-center rounded-md border border-ctp-surface1/40 bg-(--card)/60 shadow-sm backdrop-blur-md">
+                  <Favicon url={app.url ?? ""} alt="" preview className="size-full rounded-md object-contain" />
                 </div>
               )}
             </div>

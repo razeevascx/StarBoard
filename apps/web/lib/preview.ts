@@ -143,3 +143,18 @@ export async function fetchSitePreview(value: string, redirects = 0): Promise<Si
     request.end();
   });
 }
+
+export async function fetchPreviewImage(pageUrl: string) {
+  const preview = await fetchSitePreview(pageUrl);
+  const imageUrl = preview.ogImageUrl ?? preview.faviconUrl;
+  if (!imageUrl) return null;
+  const response = await fetch(imageUrl, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+  if (!response.ok || response.status >= 300 && response.status < 400) return null;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.startsWith("image/")) return null;
+  const contentLength = Number(response.headers.get("content-length") ?? "0");
+  if (contentLength > 5 * 1024 * 1024) return null;
+  const body = await response.arrayBuffer();
+  if (body.byteLength > 5 * 1024 * 1024) return null;
+  return { body, contentType };
+}
