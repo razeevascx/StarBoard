@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Grid, Trash2, List, Search } from "./pika-icons";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Check, ExternalLink, Globe2, Grid, Trash2, List, Search } from "./pika-icons";
 import type { SavedBookmark } from "@/lib/library";
-import { Card } from "@/components/hangry-ui/components/card";
+import { Card, CardContent, CardFooter } from "@/components/hangry-ui/components/card";
 import { TrashActions } from "./TrashActions";
 
-export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url">[] }) {
+export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url" | "description">[] }) {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [selecting, setSelecting] = useState(false);
@@ -34,20 +35,62 @@ export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" |
 
     </div>
     {bookmarks.length > 0 && <div className="mt-4 flex justify-end"><TrashActions /></div>}
-    {selecting && <div className="mt-4 flex items-center gap-3 text-sm text-ctp-subtext1">
-      <span>{selected.size} selected</span>
-      <button type="button" onClick={() => setSelected(new Set(filtered.map((item) => item.id)))} className="text-ctp-mauve">Select all shown</button>
-      <button type="button" onClick={() => setSelected(new Set())} className="text-ctp-subtext0">Clear</button>
-    </div>}
     {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
-      {filtered.map((bookmark) => <li key={bookmark.id} className="min-w-0">
-        <Card size="sm" className={`h-full max-w-none gap-4 ${view === "list" ? "sm:flex-row sm:items-center sm:justify-between" : "flex-col"}`}>
-          {selecting && <input type="checkbox" checked={selected.has(bookmark.id)} onChange={() => toggleSelected(bookmark.id)} aria-label={`Select ${bookmark.title}`} className="size-4 shrink-0 accent-ctp-mauve" />}
-          <div className="min-w-0"><h2 title={bookmark.title} className="truncate text-[15px] font-semibold text-ctp-text">{bookmark.title}</h2><p className="mt-1 truncate text-xs text-ctp-subtext0">{bookmark.url}</p></div>
-          <div className="mt-auto shrink-0"><TrashActions bookmark={bookmark} /></div>
-        </Card>
-      </li>)}
+      {filtered.map((bookmark) => <TrashCard key={bookmark.id} bookmark={bookmark} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />)}
     </ul> : <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length ? "No bookmarks match your search." : "No removed bookmarks."}</p>}
 
   </>;
+}
+
+function TrashCard({ bookmark, compact, selecting, selected, onSelect }: { bookmark: Pick<SavedBookmark, "id" | "title" | "url" | "description">; compact: boolean; selecting: boolean; selected: boolean; onSelect: () => void }) {
+  const cardRef = useRef<HTMLLIElement>(null);
+  const requestedPreview = useRef(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  const host = new URL(bookmark.url).hostname;
+  const favicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+  const largeFavicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+
+  useEffect(() => {
+    if (requestedPreview.current || !cardRef.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[0]?.isIntersecting || requestedPreview.current) return;
+      requestedPreview.current = true;
+      observer.disconnect();
+      void fetch(`/api/bookmarks/${bookmark.id}/preview`, { credentials: "same-origin" })
+        .then((response) => response.ok ? response.json() as Promise<{ ogImageUrl: string | null; faviconUrl: string | null }> : null)
+        .then((preview) => {
+          if (!preview) return;
+          setImageUrl(preview.ogImageUrl);
+          setFaviconUrl(preview.faviconUrl);
+          setFaviconFailed(false);
+        }).catch(() => {});
+    }, { rootMargin: "250px" });
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [bookmark.id]);
+
+  return <li ref={cardRef} className="group min-w-0">
+    <Card onClick={(event) => { if (selecting && !(event.target as HTMLElement).closest("a,button,input")) onSelect(); }} className={`h-full max-w-none gap-0 overflow-hidden p-0 outline outline-1 outline-ctp-surface1/60 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))] ${selected ? "ring-2 ring-ctp-mauve/70" : ""} ${selecting ? "cursor-pointer" : ""}`}>
+      <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden rounded-md border border-ctp-surface1/60 bg-ctp-surface0/50 p-2"}>
+        {imageUrl && !imageFailed ? <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="!inset-2 !h-[calc(100%-1rem)] !w-[calc(100%-1rem)] rounded-md border border-ctp-surface1/60 object-cover" onError={() => setImageFailed(true)} /> : <div className="flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-ctp-surface0 to-ctp-mantle text-ctp-subtext0">
+          {!faviconFailed ? <Image src={largeFavicon} alt="" width={64} height={64} unoptimized className="size-16 object-contain" onError={() => setFaviconFailed(true)} /> : <Globe2 className="size-12 text-ctp-overlay0" aria-hidden="true" />}
+          <span className="max-w-[85%] truncate text-xs font-medium">{host}</span>
+        </div>}
+      </div>
+      <CardContent className="flex flex-1 flex-col p-1">
+        <h2 className="p-2 text-base font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex max-w-full items-center gap-1 text-ctp-text hover:text-ctp-mauve">
+          {!faviconFailed ? <Image src={favicon} alt="" width={20} height={20} unoptimized className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 object-contain" onError={() => setFaviconFailed(true)} /> : <Globe2 className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />}
+          <span aria-hidden="true" className="text-ctp-surface1">|</span><span className="truncate">{bookmark.title}</span><ExternalLink className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
+        </a></h2>
+        {bookmark.description && <p className="px-2 pb-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{bookmark.description}</p>}
+      </CardContent>
+      <CardFooter className="mt-auto gap-2 border-border/60 px-2 py-1 pt-1">
+        {selecting && <label className="inline-flex cursor-pointer items-center px-2.5 py-1"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${bookmark.title}`} className="size-4 cursor-pointer accent-ctp-mauve" /></label>}
+        <TrashActions bookmark={bookmark} />
+      </CardFooter>
+    </Card>
+  </li>;
 }

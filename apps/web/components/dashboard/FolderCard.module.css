@@ -12,7 +12,7 @@
 
 .stage {
   position: absolute;
-  top: 50%;
+  top: calc(50% + 24px);
   left: 50%;
   width: 321px;
   height: 270px;
