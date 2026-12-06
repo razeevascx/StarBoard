@@ -4,7 +4,6 @@ import { Google } from '@ridemountainpig/svgl-react';
 import { ArrowUpRight, CloudUpload, LogOut, RefreshCw, UserRound } from 'lucide-react';
 import { extensionApi, extensionUrl, supportsBookmarkAccess } from '../lib/browser';
 import { Card, CardTitle } from './hangry-ui/components/card';
-import McpSettingsPanel from './settings/McpSettingsPanel';
 
 const accountCardClass = "max-w-none gap-0 text-sm";
 const webUrl = (import.meta.env.VITE_WEB_URL || 'https://starboard.razeev.com').replace(/\/$/, '');
@@ -138,12 +137,6 @@ export default function AccountSync() {
           <Card className={accountCardClass}>
             <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ctp-overlay1">Your account</p>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button type="button" disabled={!canSyncBookmarks || syncState === 'syncing'} onClick={hasPermission ? () => void sync() : enableSync} className="rounded-md inline-flex min-h-10 items-center gap-2 bg-ctp-mauve px-4 text-xs font-bold text-ctp-base transition-colors hover:bg-ctp-lavender disabled:cursor-not-allowed disabled:opacity-60">
-                <RefreshCw className={syncState === 'syncing' ? 'size-4 animate-spin' : 'size-4'} aria-hidden="true" />
-                {!canSyncBookmarks ? 'Bookmark sync unavailable' : syncState === 'syncing' ? 'Syncing…' : hasPermission ? 'Sync bookmarks' : 'Enable sync'}
-              </button>
-            </div>
             </header>
             <div className="flex min-w-0 flex-wrap items-center gap-4">
               {user?.imageUrl ? (
@@ -167,11 +160,13 @@ export default function AccountSync() {
             <div className="flex items-start gap-3">
               <div className="rounded-md flex size-10 shrink-0 items-center justify-center bg-ctp-mauve/15 text-ctp-mauve"><CloudUpload className="size-5" aria-hidden="true" /></div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-bold">Bookmark sync</h3>
-                <p className="mt-1 text-xs leading-5 text-ctp-subtext0">{canSyncBookmarks ? 'New browser bookmarks upload immediately. Your dashboard controls synced bookmarks and deletions.' : 'This browser does not provide access to bookmarks. You can still manage bookmarks in your web dashboard.'}</p>
+                <button type="button" disabled={!canSyncBookmarks || syncState === 'syncing'} onClick={hasPermission ? () => void sync() : enableSync} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-ctp-mauve px-4 text-xs font-bold text-ctp-base transition-colors hover:bg-ctp-lavender disabled:cursor-not-allowed disabled:opacity-60">
+                  <RefreshCw className={syncState === 'syncing' ? 'size-4 animate-spin' : 'size-4'} aria-hidden="true" />
+                  {!canSyncBookmarks ? 'Bookmark sync unavailable' : syncState === 'syncing' ? 'Syncing…' : hasPermission ? 'Sync bookmarks' : 'Enable sync'}
+                </button>
               </div>
             </div>
-            {status && syncState !== 'success' && <p role="status" className={syncState === 'error' ? 'mt-4 flex items-center gap-2 text-xs text-ctp-red' : 'mt-4 flex items-center gap-2 text-xs text-ctp-subtext0'}>
+            {status && <p role="status" className={syncState === 'error' ? 'mt-4 flex items-center gap-2 text-xs text-ctp-red' : 'mt-4 flex items-center gap-2 text-xs text-ctp-subtext0'}>
               {status}
             </p>}
             </div>
@@ -195,9 +190,6 @@ export default function AccountSync() {
           {signInError && <p role="alert" className="mt-3 text-xs text-ctp-red">{signInError}</p>}
         </Card>
       )}
-      <Card className={accountCardClass}>
-        <McpSettingsPanel />
-      </Card>
       <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-4 text-xs text-ctp-subtext0">
         <a href={`${webUrl}/privacy`} target="_blank" rel="noopener noreferrer" className="rounded-sm hover:text-ctp-text hover:underline focus-visible:outline-2 focus-visible:outline-ctp-mauve">Privacy Policy</a>
         <a href={`${webUrl}/terms`} target="_blank" rel="noopener noreferrer" className="rounded-sm hover:text-ctp-text hover:underline focus-visible:outline-2 focus-visible:outline-ctp-mauve">Terms</a>

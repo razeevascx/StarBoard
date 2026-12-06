@@ -104,6 +104,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const api = extensionApi;
+    if (!api?.storage?.local || !supportsBookmarks()) return;
+    void api.storage.local.get('bookmarkPermissionPromptPending').then((stored) => {
+      if (!stored.bookmarkPermissionPromptPending) return;
+      setIsSettingsOpen(true);
+      void api.storage.local.remove('bookmarkPermissionPromptPending');
+    });
+  }, []);
+
+  useEffect(() => {
     if (config.showBookmarks) {
       if (hasPermission.bookmarks && supportsBookmarks()) {
         fetchInitialBookmarks(setTopLevelFolders, setActiveFolderId, setBrowserBookmarks, () => {});

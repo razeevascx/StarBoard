@@ -1,7 +1,7 @@
 import { Card } from "../hangry-ui/components/card";
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 import { ICON_MAP } from '../../lib/quicklinks';
-import { getFaviconUrl, handleFaviconError } from '../../lib/favicon';
+import Favicon from '../Favicon';
 import type { FormEvent } from 'react';
 
 type LinkItem = {
@@ -99,9 +99,8 @@ export default function QuickLinksSettingsPanel({
                           return <IconComp className="w-6 h-6 text-ctp-overlay1" />;
                         }
                         return (
-                          <img
-                            src={getFaviconUrl(link.url)}
-                            onError={handleFaviconError}
+                          <Favicon
+                            url={link.url}
                             alt=""
                             className="w-4 h-4 object-contain"
                           />

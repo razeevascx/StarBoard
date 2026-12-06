@@ -9,6 +9,13 @@ const pendingLocalIds = new Set<string>();
 let work: Promise<unknown> = Promise.resolve();
 let applyingServer = false;
 
+const runtimeApi = extensionApi;
+runtimeApi?.runtime.onInstalled.addListener((details) => {
+  if (details.reason === 'install') {
+    void runtimeApi.storage.local.set({ bookmarkPermissionPromptPending: true });
+  }
+});
+
 async function authenticate() {
   const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
   if (!key) throw new Error('Bookmark sync requires a configured Clerk key.');

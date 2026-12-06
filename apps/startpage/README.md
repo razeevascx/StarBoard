@@ -105,11 +105,13 @@ To build the extension locally, follow the setup instructions below.
 
 ### Development
 
-If you want to iterate locally before packaging the extension, run:
+For live development with Clerk running inside the extension context, run:
 
 ```bash
 bun run --filter starboard-extension dev
 ```
+
+Then load `apps/startpage/dist/` as an unpacked extension from `chrome://extensions` once. Keep the Vite process running; edits to the UI will update through HMR without rebuilding. The development manifest omits the production background sync worker, so bookmark sync should be tested with a production build.
 
 To create the distributable zip file, run:
 

@@ -210,7 +210,7 @@ export function ExtensionPopup() {
     <main className="w-[400px] overflow-auto bg-ctp-base text-ctp-text">
       <div className="relative z-10 border-b border-ctp-surface1/30 bg-ctp-mantle/70 p-5 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <img src="favicon.svg" alt="Starboard" className="size-10" />
+          <img src="icons/128.png" alt="Starboard" className="size-10" />
           <div>
             <h1 className="text-base font-black tracking-tight">Starboard</h1>
             <p className="text-xs text-ctp-subtext0">Your calm command center</p>

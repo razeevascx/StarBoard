@@ -1,7 +1,7 @@
 import { cn } from "../lib/cn";
-import { Folder } from "lucide-react";
+import { ExternalLink, Folder } from "lucide-react";
 import { memo } from "react";
-import { handleFaviconError, getFaviconUrl } from "../lib/favicon";
+import Favicon from "./Favicon";
 import { ICON_MAP } from "../lib/quicklinks";
 
 interface LinkItem {
@@ -44,11 +44,11 @@ const QuickLinks = memo(function QuickLinks({
         const IconComponent = app.iconId ? ICON_MAP[app.iconId] : null;
 
         const className = cn(
-          "group flex w-full min-w-0 items-center rounded-xl border-0 bg-(--card) p-4 leading-normal shadow-sm hover:bg-(--muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-mauve motion-safe:transition-colors",
+          "group flex w-full min-w-0 rounded-xl border border-ctp-surface1/50 bg-(--card)/60 leading-normal shadow-sm outline outline-1 outline-ctp-surface1/20 backdrop-blur-xl hover:bg-(--muted)/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctp-mauve motion-safe:transition-colors",
           "group-data-[custom-image=true]/page:bg-(--card)/60 group-data-[custom-image=true]/page:backdrop-blur-xl group-data-[custom-image=true]/page:hover:bg-(--muted)/70",
-          isList ? "flex-row gap-4 text-left" : "min-h-36 flex-col justify-center gap-4",
+          isList ? "flex-row items-center gap-4 p-4 text-left" : "min-h-36 flex-col overflow-hidden p-0",
         );
-        const content = (
+        const listContent = (
           <>
             <span
               aria-hidden="true"
@@ -62,18 +62,17 @@ const QuickLinks = memo(function QuickLinks({
               ) : IconComponent ? (
                 <IconComponent className="size-full" />
               ) : (
-                <img
-                  src={getFaviconUrl(app.url ?? "")}
+                <Favicon
+                  url={app.url ?? ""}
                   alt=""
                   className="size-full object-contain"
-                  onError={handleFaviconError}
                 />
               )}
             </span>
             <span
               title={app.name}
               className={cn(
-                "min-w-0 max-w-full truncate font-bold tracking-widest text-ctp-subtext0",
+                "min-w-0 max-w-full truncate font-normal tracking-widest text-ctp-subtext0",
                 isList ? "text-xs" : "text-center text-[10px]",
               )}
             >
@@ -81,14 +80,41 @@ const QuickLinks = memo(function QuickLinks({
             </span>
           </>
         );
+        const cardContent = (
+          <>
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-ctp-surface1/50 bg-(--card)/60 p-2 shadow-inner backdrop-blur-xl">
+              {app.isFolder ? (
+                <div className="flex h-full items-center justify-center rounded-md border border-ctp-surface1/40 bg-(--card)/60 text-ctp-mauve shadow-sm backdrop-blur-md">
+                  <Folder className="size-14" />
+                </div>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center rounded-md border border-ctp-surface1/40 bg-(--card)/60 p-3 shadow-sm backdrop-blur-md">
+                  <Favicon url={app.url ?? ""} alt="" className="size-full rounded-md object-contain p-3" />
+                </div>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col p-1">
+              <span className="inline-flex min-w-0 items-center gap-1 p-2 text-base font-normal leading-snug text-ctp-text">
+                {app.isFolder ? (
+                  <Folder className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 text-ctp-mauve" aria-hidden="true" />
+                ) : (
+                  <Favicon url={app.url ?? ""} alt="" className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 object-contain" />
+                )}
+                <span aria-hidden="true" className="text-ctp-surface1">|</span>
+                <span title={app.name} className="truncate">{app.name}</span>
+                {!app.isFolder && <ExternalLink className="mt-1 size-3.5 shrink-0" aria-hidden="true" />}
+              </span>
+            </div>
+          </>
+        );
 
         return app.isFolder ? (
           <button key={app.id} type="button" onClick={() => onFolderClick?.(app.id)} className={className}>
-            {content}
+            {isList ? listContent : cardContent}
           </button>
         ) : (
           <a key={app.id || app.name} href={app.url} className={className}>
-            {content}
+            {isList ? listContent : cardContent}
           </a>
         );
       })}
