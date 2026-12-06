@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Ellipsis, Plus, Trash2 } from 'lucide-react';
+import { Ellipsis, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppConfig } from '../../src/types';
 import { applyImageBackground, readImageFile, saveConfig } from '../../lib/settings';
 import { THEMES } from '../../lib/themes';
 
-type ThemeSettingsPanelProps = {
+type ThemeSettingsPanelProps = Readonly<{
   config: AppConfig;
   updateConfig: (key: keyof AppConfig, value: AppConfig[keyof AppConfig]) => void;
-};
+}>;
 
 const controlClass = 'rounded-md border border-ctp-surface1 bg-ctp-base px-4 py-2 text-sm text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-mauve';
 
@@ -43,6 +43,35 @@ export default function ThemeSettingsPanel({ config, updateConfig }: ThemeSettin
           ))}
         </div>
       </section>
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="interface-scale" className="text-sm text-ctp-text">Interface scale</label>
+          <button
+            type="button"
+            onClick={() => updateConfig('interfaceScale', 100)}
+            disabled={config.interfaceScale === 100}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-ctp-subtext1 transition-colors hover:bg-ctp-surface0 hover:text-ctp-text disabled:pointer-events-none disabled:opacity-40"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Reset
+          </button>
+        </div>
+        <div className="relative isolate overflow-hidden rounded-lg bg-ctp-surface0">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 -z-10 bg-ctp-mauve/25" style={{ width: `${((config.interfaceScale - 80) / 40) * 100}%` }} />
+          <input
+            id="interface-scale"
+            type="range"
+            min="80"
+            max="120"
+            step="5"
+            value={config.interfaceScale}
+            aria-valuetext={`${config.interfaceScale}%`}
+            onChange={(event) => updateConfig('interfaceScale', Number(event.target.value))}
+            className="background-adjustment-slider relative block w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ctp-mauve"
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-bold text-ctp-text">{config.interfaceScale}%</span>
+        </div>
+      </section>
       <section className="space-y-3">
         <div id="custom-background-controls" className="space-y-3">
         <h3 className="text-sm font-bold text-ctp-text">Uploaded images</h3>
@@ -67,14 +96,19 @@ export default function ThemeSettingsPanel({ config, updateConfig }: ThemeSettin
             try {
               const images = await Promise.all(files.map(readImageFile));
               const uploadedImages = [...new Set([...config.uploadedImages, ...images])];
-              const image = images[images.length - 1];
+              const image = images.at(-1);
+              if (!image) return;
               saveConfig({ ...config, uploadedImages, customBackgroundEnabled: true, bgType: 'image', bgValue: image });
               updateConfig('uploadedImages', uploadedImages);
               applyImageBackground(updateConfig, image);
             } catch (error) {
-              setUploadError(error instanceof DOMException && error.name === 'QuotaExceededError'
-                ? 'Not enough storage. Please choose a smaller image.'
-                : error instanceof Error ? error.message : 'Unable to upload image.');
+              let message = 'Unable to upload image.';
+              if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+                message = 'Not enough storage. Please choose a smaller image.';
+              } else if (error instanceof Error) {
+                message = error.message;
+              }
+              setUploadError(message);
             } finally {
               setUploading(false);
             }
@@ -85,25 +119,6 @@ export default function ThemeSettingsPanel({ config, updateConfig }: ThemeSettin
                 <div
                   key={image}
                   className="relative min-w-0"
-                  onContextMenu={(event) => {
-                    if (uploading) return;
-                    event.preventDefault();
-                    const menu = event.currentTarget.querySelector('details');
-                    if (menu) {
-                      menu.open = true;
-                      menu.querySelector('button')?.focus();
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'F10' && event.shiftKey) {
-                      event.preventDefault();
-                      const menu = event.currentTarget.querySelector('details');
-                      if (menu && !uploading) {
-                        menu.open = true;
-                        menu.querySelector('button')?.focus();
-                      }
-                    }
-                  }}
                 >
                 <button
                   type="button"
@@ -120,16 +135,6 @@ export default function ThemeSettingsPanel({ config, updateConfig }: ThemeSettin
                 </button>
                 <details
                   className="absolute top-1 right-1 z-10"
-                  onBlur={(event) => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                      event.preventDefault();
-                      event.currentTarget.open = false;
-                      event.currentTarget.querySelector('summary')?.focus();
-                    }
-                  }}
                 >
                 <summary aria-label={`Options for uploaded image ${index + 1}`} className="flex size-9 cursor-pointer list-none items-center justify-center rounded-md bg-ctp-crust/90 text-ctp-text focus-visible:outline-2 focus-visible:outline-ctp-mauve [&::-webkit-details-marker]:hidden">
                   <Ellipsis className="size-4" aria-hidden="true" />
@@ -156,7 +161,7 @@ export default function ThemeSettingsPanel({ config, updateConfig }: ThemeSettin
                 </div>
               ))}
         </div>
-        <p id="theme-upload-status" role="status" className="text-xs text-ctp-subtext1">{uploading ? 'Loading image…' : uploadError}</p>
+        <output id="theme-upload-status" aria-live="polite" className="text-xs text-ctp-subtext1">{uploading ? 'Loading image…' : uploadError}</output>
         {[
           { id: 'background-blur', label: 'Blur strength', value: blurPercent },
           { id: 'background-opacity', label: 'Image opacity', value: config.backgroundOpacity },
