@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronRight, PanelLeftClose, Plus, Upload } from "lucide-react";
+import { Bookmark, ChevronRight, Folder, PanelLeftClose, Plus, Trash2, Upload } from "./pika-icons";
 import { Sheet } from "@/components/hangry-ui/components/sheet";
 import { BookmarkImportOptions } from "./BookmarkImportOptions";
 import { BookmarkForm } from "./BookmarkForm";
@@ -18,9 +18,9 @@ const menuSections = [
   {
     label: "Main menu",
     items: [
-      { label: "Bookmarks", href: "/dashboard/bookmarks", icon: "M6 4h12v17l-6-4-6 4V4Z" },
-      { label: "Collections", href: "/dashboard/collections", icon: "M3 7V4h6l2 3h10v13H3V7Z" },
-      { label: "Trash", href: "/dashboard/trash", icon: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" },
+      { label: "Bookmarks", href: "/dashboard/bookmarks", icon: Bookmark },
+      { label: "Collections", href: "/dashboard/collections", icon: Folder },
+      { label: "Trash", href: "/dashboard/trash", icon: Trash2 },
     ],
   },
 ];
@@ -65,7 +65,7 @@ export function DashboardSidebar({
         )}
       </div>
       <nav aria-label="Dashboard sections" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button type="button" onClick={() => setCreatingBookmark(true)} className="flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-ctp-mauve px-3 py-2 text-sm font-normal text-ctp-base transition-colors hover:bg-ctp-lavender">
+        <button type="button" onClick={() => setCreatingBookmark(true)} className="flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-md bg-ctp-mauve px-3 py-2 text-sm font-normal text-ctp-base transition-colors hover:bg-ctp-lavender [&>svg]:rounded-md [&>svg]:bg-current/10 [&>svg]:p-0.5">
           <Plus className="size-4" aria-hidden="true" />
           New Bookmark
         </button>
@@ -73,7 +73,7 @@ export function DashboardSidebar({
           <div key={section.label} className="border-b border-ctp-surface1/40 pb-3 shadow-[0_1px_0_0_var(--color-ctp-base)]">
             <p className="mb-1 px-3 text-xs font-normal leading-normal text-ctp-subtext0">{section.label}</p>
             <div className="space-y-0.5">
-              {section.items.map(({ label, href, icon }) => {
+              {section.items.map(({ label, href, icon: Icon }) => {
                 const isActive = pathname === href || pathname.startsWith(`${href}/`);
 
                 return (
@@ -83,9 +83,7 @@ export function DashboardSidebar({
                     aria-current={isActive ? "page" : undefined}
                     className={`flex min-h-9 min-w-0 items-center gap-2 px-3 py-2 text-sm font-normal leading-normal transition-colors ${isActive ? "rounded-md bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}
                   >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                      <path d={icon} />
-                    </svg>
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
                     {label}
                   </Link>
                 );
@@ -147,7 +145,7 @@ function FolderLinks({ collections, pathname, parentId = null, ancestors = [] }:
     const hasChildren = collections.some((child) => child.parentId === collection.id);
     const link = (
       <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-9 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm leading-normal transition-colors ${active ? "rounded-md bg-ctp-surface0 font-normal text-ctp-text" : "text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke={collectionColor(collection.id, collection.color)} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V4h6l2 3h10v13H3V7Z" /></svg>
+        <Folder aria-hidden="true" className="size-4 shrink-0" style={{ color: collectionColor(collection.id, collection.color) }} />
         <span className="truncate">{collection.name}</span>
       </Link>
     );

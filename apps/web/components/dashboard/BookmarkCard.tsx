@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Globe2, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Globe2, Pencil, Trash2 } from "./pika-icons";
 import { deleteBookmarkAction } from "@/app/dashboard/bookmarks/actions";
 import { Button } from "@/components/hangry-ui/components/button";
 import { Card, CardContent, CardFooter } from "@/components/hangry-ui/components/card";
@@ -69,10 +69,10 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
   return (
     <li ref={cardRef} className="group">
 
-      <Card className="h-full max-w-none gap-0 overflow-hidden p-0 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))]">
-        <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden bg-ctp-surface0/50"}>
+      <Card onClick={(event) => { if (!selecting || !onSelect || (event.target as HTMLElement).closest("a,button,input")) return; onSelect(); }} className={`h-full max-w-none gap-0 overflow-hidden p-0 outline outline-1 outline-ctp-surface1/60 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))] ${selected ? "ring-2 ring-ctp-mauve/70" : ""} ${selecting ? "cursor-pointer" : ""}`}>
+        <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden rounded-md border border-ctp-surface1/60 bg-ctp-surface0/50 p-2"}>
           {imageUrl && !imageFailed ? (
-            <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover" onError={() => setImageFailed(true)} />
+            <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="!inset-2 !h-[calc(100%-1rem)] !w-[calc(100%-1rem)] rounded-md border border-ctp-surface1/60 object-cover" onError={() => setImageFailed(true)} />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-ctp-surface0 to-ctp-mantle text-ctp-subtext0">
               {!faviconFailed ? <Image src={largeFavicon} alt="" width={64} height={64} unoptimized className="size-16 object-contain" onError={() => setFaviconFailed(true)} /> : <Globe2 className="size-12 text-ctp-overlay0" aria-hidden="true" />}
@@ -80,22 +80,18 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
             </div>
           )}
         </div>
-        <CardContent className="flex flex-1 flex-col p-4">
-          <div className="mb-3 flex min-w-0 items-center gap-2 text-xs text-ctp-subtext0">
-            {!faviconFailed ? (
-              <Image src={favicon} alt="" width={20} height={20} unoptimized className="size-5 object-contain" onError={() => setFaviconFailed(true)} />
-            ) : <Globe2 className="size-5" aria-hidden="true" />}
-            <span className="truncate">{host}</span>
-          </div>
-          <h2 className="text-[15px] font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex max-w-full items-center gap-1.5 text-ctp-text hover:text-ctp-mauve">
+        <CardContent className="flex flex-1 flex-col p-1">
+          <h2 className="p-2 text-base font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex max-w-full items-center gap-1 text-ctp-text hover:text-ctp-mauve">
+            {!faviconFailed ? <Image src={favicon} alt="" width={20} height={20} unoptimized className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 object-contain" onError={() => setFaviconFailed(true)} /> : <Globe2 className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />}
+            <span aria-hidden="true" className="text-ctp-surface1">|</span>
             <span className="truncate">{bookmark.title}</span>
             <ExternalLink className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
           </a></h2>
           {bookmark.description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{bookmark.description}</p>}
           {error && <p role="alert" className="mt-2 text-xs text-ctp-red">{error}</p>}
         </CardContent>
-        <CardFooter className="mt-auto justify-between gap-2 border-border/60 px-4 py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+        <CardFooter className="mt-auto justify-between gap-0 border-border/60 px-2 py-1 pt-1">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
             {selecting && <label className="inline-flex shrink-0 cursor-pointer items-center px-2.5 py-1">
               <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${bookmark.title}`} className="size-4 cursor-pointer accent-ctp-mauve" />
             </label>}
@@ -105,12 +101,12 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
             </Link>
           ) : <span className="text-xs text-ctp-overlay0">Unfiled</span>}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0">
             <button type="button" aria-label={`Edit ${bookmark.title}`} title="Edit bookmark" onClick={() => setEditing(true)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text">
-              <Pencil className="size-4" aria-hidden="true" />
+              <Pencil className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />
             </button>
             <button type="button" aria-label={`Delete ${bookmark.title}`} title="Move to Trash" disabled={pending} onClick={() => setConfirmingDelete(true)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-red/10 hover:text-ctp-red disabled:opacity-50">
-              <Trash2 className="size-4" aria-hidden="true" />
+              <Trash2 className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />
             </button>
           </div>
         </CardFooter>

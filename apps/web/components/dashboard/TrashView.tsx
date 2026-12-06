@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, List, Search } from "lucide-react";
+import { Check, Grid, Trash2, List, Search } from "./pika-icons";
 import type { SavedBookmark } from "@/lib/library";
 import { Card } from "@/components/hangry-ui/components/card";
 import { TrashActions } from "./TrashActions";
 
 export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url">[] }) {
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<3 | 4 | "list">(3);
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const toggleSelected = (id: string) => setSelected((current) => {
@@ -20,21 +20,15 @@ export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" |
   const filtered = bookmarks.filter((bookmark) => `${bookmark.title} ${bookmark.url}`.toLowerCase().includes(query));
 
   return <>
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-ctp-surface1/40 pb-4">
-      <h1 className="mr-auto flex w-full shrink-0 items-center gap-2 sm:w-auto text-lg font-medium text-ctp-text"><Trash2 className="size-5 text-ctp-mauve" aria-hidden="true" />Trash</h1>
-      <label className="flex min-h-11 min-w-0 basis-full flex-1 items-center gap-2 rounded-md border border-ctp-surface1 bg-ctp-base px-3 sm:basis-48 sm:max-w-64">
-        <Search className="size-4 shrink-0 text-ctp-subtext0" aria-hidden="true" />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-ctp-surface1/40 pb-4 lg:flex-nowrap">
+      <h1 className="mr-auto flex w-full shrink-0 items-center gap-2 text-lg font-medium text-ctp-text sm:w-auto"><Trash2 className="size-5 text-ctp-mauve" aria-hidden="true" />Trash</h1>
+      <label className="mx-auto flex min-h-11 min-w-0 basis-full flex-1 items-center gap-2 rounded-md border border-ctp-surface1 bg-ctp-base px-3 sm:basis-[min(24rem,100%)] sm:max-w-md lg:basis-0">
+        <Search className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 text-ctp-subtext0" aria-hidden="true" />
         <input type="search" aria-label="Search trash" placeholder="Search trash…" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full min-w-0 bg-transparent py-2 text-sm outline-none" />
       </label>
-      <button type="button" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()); }} className="min-h-11 shrink-0 rounded-md border border-ctp-surface1 px-4 text-sm text-ctp-subtext1 hover:bg-ctp-surface0">{selecting ? "Done" : "Select"}</button>
+      <button type="button" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-ctp-surface1 px-4 text-sm text-ctp-subtext1 hover:bg-ctp-surface0"><Check className="size-4 rounded-md bg-ctp-surface0" aria-hidden="true" />{selecting ? "Done" : "Select"}</button>
       <div role="group" aria-label="Trash view" className="flex h-11 shrink-0 items-center gap-2 rounded-md border border-ctp-surface1 p-1">
-        {([3, 4] as const).map((columns) => (
-          <button key={columns} type="button" title={`${columns}-column grid`} aria-label={`${columns}-column grid`} aria-pressed={view === columns} onClick={() => setView(columns)} className={`rounded p-2 ${view === columns ? "bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext0 hover:bg-ctp-surface0"}`}>
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              {Array.from({ length: columns }, (_, column) => [0, 1].map((row) => <rect key={`${column}-${row}`} x={2 + column * (20 / columns)} y={3 + row * 10} width={20 / columns - 2} height={8} rx={0.75} />))}
-            </svg>
-          </button>
-        ))}
+        <button type="button" title="Grid view" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")} className={`rounded p-2 ${view === "grid" ? "bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext0 hover:bg-ctp-surface0"}`}><Grid className="size-4" aria-hidden="true" /></button>
         <button type="button" title="List view" aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")} className={`rounded p-2 ${view === "list" ? "bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext0 hover:bg-ctp-surface0"}`}><List className="size-4" aria-hidden="true" /></button>
       </div>
 
@@ -45,7 +39,7 @@ export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" |
       <button type="button" onClick={() => setSelected(new Set(filtered.map((item) => item.id)))} className="text-ctp-mauve">Select all shown</button>
       <button type="button" onClick={() => setSelected(new Set())} className="text-ctp-subtext0">Clear</button>
     </div>}
-    {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : view === 4 ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"}`}>
+    {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
       {filtered.map((bookmark) => <li key={bookmark.id} className="min-w-0">
         <Card size="sm" className={`h-full max-w-none gap-4 ${view === "list" ? "sm:flex-row sm:items-center sm:justify-between" : "flex-col"}`}>
           {selecting && <input type="checkbox" checked={selected.has(bookmark.id)} onChange={() => toggleSelected(bookmark.id)} aria-label={`Select ${bookmark.title}`} className="size-4 shrink-0 accent-ctp-mauve" />}

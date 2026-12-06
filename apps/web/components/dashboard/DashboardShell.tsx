@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/Brand";
-import { PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen } from "./pika-icons";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
 import type { Collection } from "@/lib/library";
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { ImportedBookmark, ImportedFolder } from "@/lib/library";
 import type { DuplicateHandling } from "@/lib/import-duplicates";
+import { BookmarkImportList } from "./BookmarkImportList";
 
 const EXTENSION_IDS = ["nfmhdppbjkdemgmomoclfnmcndhnfgcg", "starboard@razeev.com"];
 const EXTENSION_UNAVAILABLE = "EXTENSION_UNAVAILABLE";
@@ -65,9 +66,9 @@ export function ExtensionBookmarkImport({ formId, duplicateHandling, onSelection
     finally { setBusy(false); onBusyChange(false); }
   }
 
-  return <form id={formId} onSubmit={submit} className="mt-5 space-y-4" aria-busy={busy}>
+  return <form id={formId} onSubmit={submit} className="mt-5 w-full space-y-4" aria-busy={busy}>
     <p role="status" className="text-sm text-ctp-subtext0">{status}</p>
-    {items.length > 0 && <fieldset disabled={busy} className="space-y-3"><legend className="mb-2 text-sm">Choose bookmarks ({selected.size} selected)</legend><label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={selected.size === items.length} onChange={(event) => updateSelection(new Set(event.target.checked ? items.map((item) => item.sourceId) : []))} />Select all</label><div className="max-h-64 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{items.map((item) => <label key={item.sourceId} className="flex min-h-12 items-start gap-3 rounded-md p-2 hover:bg-ctp-surface0/50"><input type="checkbox" className="mt-1" checked={selected.has(item.sourceId)} onChange={(event) => { const next = new Set(selected); if (event.target.checked) next.add(item.sourceId); else next.delete(item.sourceId); updateSelection(next); }} /><span className="min-w-0 text-sm"><span className="block truncate">{item.title}</span><span className="block truncate text-xs text-ctp-subtext0">{item.url}</span></span></label>)}</div></fieldset>}
+    {items.length > 0 && <fieldset disabled={busy} className="w-full min-w-0 space-y-3"><legend className="mb-2 text-sm">Choose bookmarks ({selected.size} selected)</legend><label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="size-4 appearance-none rounded-md border border-ctp-overlay0 bg-transparent checked:border-ctp-mauve checked:bg-ctp-mauve focus-visible:outline-2 focus-visible:outline-ctp-mauve" checked={selected.size === items.length} onChange={(event) => updateSelection(new Set(event.target.checked ? items.map((item) => item.sourceId) : []))} />Select all</label><BookmarkImportList items={items} folders={folders} selected={selected} onSelectionChange={updateSelection} /></fieldset>}
     <p role="alert" className="text-sm text-ctp-red">{error}</p>
   </form>;
 }

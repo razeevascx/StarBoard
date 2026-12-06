@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useId, useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/dashboard/pika-icons";
 import { LazyMotion, domAnimation, useAnimationControls, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { Button } from "@/components/hangry-ui/components/button";
@@ -59,9 +59,9 @@ export const Sheet = memo(function Sheet({
     top: "inset-x-0 top-4 bottom-auto mx-auto max-h-[85dvh] w-full sm:max-w-xl",
     left: "top-1/2 bottom-auto left-4 right-auto -translate-y-1/2 max-h-[calc(100dvh-var(--spacing)*8)] w-[calc(100%-var(--spacing)*8)] sm:max-w-md",
     right:
-      "top-1/2 bottom-auto right-4 left-auto -translate-y-1/2 max-h-[calc(100dvh-var(--spacing)*8)] w-[calc(100%-var(--spacing)*8)] sm:max-w-xl",
+      "top-1/2 bottom-auto right-4 left-auto -translate-y-1/2 max-h-[calc(100dvh-var(--spacing)*8)] w-[calc(100%-var(--spacing)*8)] sm:max-w-2xl",
   }[side];
-  const expandedWidth = horizontal ? `min(${savedWidth.current ?? (side === "left" ? 448 : 576)}px, calc(100% - var(--spacing) * 8))` : "100%";
+  const expandedWidth = horizontal ? `min(${side === "left" ? 448 : 576}px, calc(100% - var(--spacing) * 8))` : "100%";
   const expandedHeight = horizontal ? "calc(100dvh - var(--spacing) * 8)" : "auto";
 
   const textVariants = {
@@ -162,7 +162,7 @@ export const Sheet = memo(function Sheet({
           aria-labelledby={`${id}-title`}
           aria-describedby={description ? `${id}-description` : undefined}
           data-side={side}
-          className={`fixed my-0 max-w-none overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-lg surface-raised p-0 text-card-foreground ring-1 ring-ctp-mauve/35 shadow-2xl backdrop:bg-black/60 ${placement} ${horizontal ? "max-w-[calc(100%-2rem)]!" : ""}`}
+          className={`fixed my-0 max-w-none overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain rounded-lg surface-raised p-0 text-card-foreground ring-1 ring-ctp-mauve/35 shadow-2xl backdrop:bg-black/60 ${placement} ${horizontal ? (side === "right" ? "max-w-2xl!" : "max-w-[calc(100%-2rem)]!") : ""}`}
         >
           {horizontal && (
             <button

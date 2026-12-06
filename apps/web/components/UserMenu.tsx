@@ -1,6 +1,6 @@
 
 import { UserButton, useUser } from "@clerk/nextjs";
-import { ChevronsUpDown, CircleHelp } from "lucide-react";
+import { ChevronsUpDown, CircleHelp } from "@/components/dashboard/pika-icons";
 
 export function UserMenu({ expanded = false }: { expanded?: boolean }) {
   const { user } = useUser();

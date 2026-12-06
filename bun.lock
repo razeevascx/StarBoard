@@ -55,6 +55,8 @@
         "@neon/env": "^1.6.15",
         "@neondatabase/serverless": "^1.2.1",
         "@next/env": "^16.4.6",
+        "@pikaicons/core-free": "^0.2.0",
+        "@pikaicons/react": "^0.1.0",
         "@repo/ui": "*",
         "@ridemountainpig/svgl-react": "^1.0.19",
         "@tailwindcss/postcss": "^4.3.5",
@@ -518,6 +520,10 @@
     "@parcel/watcher-win32-arm64": ["@parcel/watcher-win32-arm64@2.6.0", "", { "os": "win32", "cpu": "arm64" }, "sha512-gIZAP23jaHjGWasY/TY6yL7NHFClf0Ga7FN+iINvk+KN94rhm94lYZhFsbYFNcA04/onvGD9kKmiJLJB2HbNwQ=="],
 
     "@parcel/watcher-win32-x64": ["@parcel/watcher-win32-x64@2.6.0", "", { "os": "win32", "cpu": "x64" }, "sha512-cA+/pXV2YkfxlIcXOQ5fSWqAzzPyD78/x5qbK/I0vUkrlYHA8TIz+MXjAbGouguKVSI4bOmkTSJ1/poVSsgt+A=="],
+
+    "@pikaicons/core-free": ["@pikaicons/core-free@0.2.0", "", {}, "sha512-+k2cdeeRrvgyxGoXnVZkUFGnj41hj0Abhm8wczslOi1r17pJJBVhQheSF0+xVLnRorUbYJIolRwsQCUk8NEYEA=="],
+
+    "@pikaicons/react": ["@pikaicons/react@0.1.0", "", { "peerDependencies": { "react": ">=17" } }, "sha512-nsYPlDDKFCp34oRuVGGVTddOf+7iQpDR3Gue96ofLm6/TRsnRQpYkLhNZ0DrGcwXFe19WBhVKk+FaW9bHdEwwA=="],
 
     "@radix-ui/number": ["@radix-ui/number@1.1.3", "", {}, "sha512-Road2bidD0uu/1BGDOWNdPI06g0lIRy6IF9GZcIrDK2KGItfor8IQwQa+yM2ERgHM1MmHxaxpTzk0/Jp42lNfA=="],
 

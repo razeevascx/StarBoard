@@ -9,7 +9,7 @@ import type { Collection, SavedBookmark } from "@/lib/library";
 import { COLLECTION_COLORS } from "@/lib/collection-colors";
 import { EditorDialog } from "./EditorDialog";
 import { Popover } from "radix-ui";
-import { Check, ChevronDown, Palette, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Palette, Plus, Search } from "./pika-icons";
 
 const inputClass = "min-h-11 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 text-sm text-ctp-text outline-none placeholder:text-ctp-overlay0 focus:border-ctp-mauve";
 

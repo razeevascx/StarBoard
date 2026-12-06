@@ -23,7 +23,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ctp-mauve disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ctp-mauve disabled:pointer-events-none disabled:opacity-50 [&>svg]:rounded-md [&>svg]:bg-current/10 [&>svg]:p-0.5",
         styles[variant] ?? styles.primary,
         className,
       )}

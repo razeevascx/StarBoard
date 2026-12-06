@@ -20,6 +20,8 @@
     "@neon/env": "^1.6.15",
     "@neondatabase/serverless": "^1.2.1",
     "@next/env": "^16.4.6",
+    "@pikaicons/core-free": "^0.2.0",
+    "@pikaicons/react": "^0.1.0",
     "@repo/ui": "*",
     "@ridemountainpig/svgl-react": "^1.0.19",
     "@tailwindcss/postcss": "^4.3.5",
