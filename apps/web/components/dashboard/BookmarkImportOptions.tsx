@@ -6,6 +6,7 @@ import { InstallButton } from "@/components/InstallButton";
 import { Button } from "@/components/hangry-ui/components/button";
 import type { DuplicateHandling } from "@/lib/import-duplicates";
 import { BookmarkImport } from "./BookmarkImport";
+import { ExtensionBookmarkImport } from "./ExtensionBookmarkImport";
 
 export function BookmarkImportOptions() {
   const id = useId();
@@ -32,6 +33,12 @@ export function BookmarkImportOptions() {
       </section>
       <section id={`${id}-extension-panel`} hidden={method !== "extension"} aria-labelledby={`${id}-extension-title`}>
         <p className="mt-2 text-sm leading-6 text-ctp-subtext0">Install the StarBoard extension from the extension link and reload this page.</p>
+        <ol className="my-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-ctp-subtext1">
+          <li>Install Starboard in Chrome or Firefox and open a new tab.</li>
+          <li>Open the extension’s account panel and sign in with the same account you use here.</li>
+          <li>Select <strong>Enable sync</strong> and allow bookmark access. If already enabled, select <strong>Sync bookmarks</strong>.</li>
+        </ol>
+        <ExtensionBookmarkImport formId={`${id}-extension-form`} duplicateHandling={duplicateHandling} onSelectionChange={setSelectedCount} onBusyChange={setBusy} />
         <div className="mt-5"><InstallButton variant="secondary">Get the extension</InstallButton></div>
       </section>
       <div className="mt-auto border-t border-ctp-surface1 pt-5">
@@ -47,7 +54,7 @@ export function BookmarkImportOptions() {
           </div>
         </fieldset>
         <div className="mt-3 flex items-center justify-end border-t border-ctp-surface1 pt-3">
-          <Button type="submit" form={`${id}-import-form`} disabled={busy || method !== "file" || selectedCount === 0} className="w-full px-10">
+          <Button type="submit" form={method === "extension" ? `${id}-extension-form` : `${id}-import-form`} disabled={busy || !method || selectedCount === 0} className="w-full px-10">
             <Upload className="size-4" aria-hidden="true" />
             {busy ? "Importing…" : "Import selected"}
           </Button>

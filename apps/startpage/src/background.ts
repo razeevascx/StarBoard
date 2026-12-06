@@ -1,6 +1,6 @@
 import { createClerkClient } from '@clerk/chrome-extension/client';
 import { extensionApi } from '../lib/browser';
-import { downloadBookmarks, isServerBookmarkCreation, mergeServerBookmarks, readSyncBookmarks, readSyncFolders, uploadBookmarks, type SyncBookmark } from '../lib/bookmark-sync';
+import { downloadBookmarks, isServerBookmarkCreation, mergeServerBookmarks, readImportBookmarks, readSyncBookmarks, readSyncFolders, uploadBookmarks, type SyncBookmark } from '../lib/bookmark-sync';
 
 const webUrl = import.meta.env.VITE_WEB_URL || 'https://starboard.razeev.com';
 const pendingPrefix = 'bookmarkSyncPending:';
@@ -123,5 +123,18 @@ extensionApi?.runtime.onMessage.addListener((message, sender, respond) => {
     (result) => respond({ ok: true, ...result }),
     (error: unknown) => respond({ ok: false, error: error instanceof Error ? error.message : 'Bookmark sync failed.' }),
   );
+  return true;
+});
+
+extensionApi?.runtime.onMessageExternal?.addListener((message, _sender, respond) => {
+  if (message?.type !== 'STARBOARD_GET_BOOKMARKS') return;
+  void (async () => {
+    if (!await extensionApi!.permissions.contains({ permissions: ['bookmarks'] })) {
+      respond({ ok: false, error: 'Bookmark access is needed. Enable bookmark access in the extension.' });
+      return;
+    }
+    const result = await readImportBookmarks();
+    respond({ ok: true, ...result });
+  })().catch((error: unknown) => respond({ ok: false, error: error instanceof Error ? error.message : 'Unable to read browser bookmarks.' }));
   return true;
 });

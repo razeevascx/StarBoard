@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => {
           const target = resolve(import.meta.dirname, outDir, "manifest.json");
           const manifest = JSON.parse(readFileSync(source, "utf8"));
           manifest.host_permissions = [...hosts];
+          manifest.externally_connectable = { matches: [`${new URL(webUrl).origin}/*`] };
           const extensionKey =
             process.env.VITE_EXTENSION_PUBLIC_KEY ||
             env.VITE_EXTENSION_PUBLIC_KEY;
