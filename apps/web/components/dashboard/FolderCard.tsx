@@ -12,12 +12,12 @@ type FolderCardProps = {
   bookmarkCount: number;
   color: string;
   selection?: ReactNode;
+  actions?: ReactNode;
+  onSelect?: () => void;
 };
 
-export function FolderCard({ href, name, description, bookmarkCount, color, selection }: Readonly<FolderCardProps>) {
-  return (
-    <Card className="h-full max-w-none gap-0 p-0 transition-colors hover:[--surface-bottom:var(--color-ctp-surface0)] hover:[--surface-stroke-top:color-mix(in_srgb,var(--color-ctp-mauve)_60%,var(--border))]">
-      <Link href={href} className={`${styles.link} group relative flex h-full min-w-0 flex-col items-center px-5 pb-6 pt-3 text-center`} style={{ "--folder-color": color } as CSSProperties}>
+export function FolderCard({ href, name, description, bookmarkCount, color, selection, actions, onSelect }: Readonly<FolderCardProps>) {
+  const content = <>
         <div className={styles.visual} aria-hidden="true">
           <div className={styles.stage}>
             <div className={styles.back} />
@@ -38,11 +38,27 @@ export function FolderCard({ href, name, description, bookmarkCount, color, sele
             </div>
           </div>
         </div>
-        <h2 className="w-full wrap-break-word text-base font-semibold leading-snug text-ctp-text">{name}</h2>
         {description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{description}</p>}
-        <p className="mt-auto pt-3 text-xs leading-normal text-ctp-subtext0">{bookmarkCount} {bookmarkCount === 1 ? "bookmark" : "bookmarks"}</p>
-      </Link>
+  </>;
+  const titleAndCount = <>
+    <h2 className="min-w-0 truncate text-base font-semibold leading-snug text-ctp-text" title={name}>
+      {onSelect ? <button type="button" onClick={onSelect} aria-label={`Select ${name}`} className="max-w-full truncate text-left">{name}</button> : <Link href={href} className="max-w-full truncate hover:text-ctp-mauve">{name}</Link>}
+    </h2>
+    <span className="shrink-0 text-ctp-surface1" aria-hidden="true">|</span>
+    <span className="shrink-0 text-xs leading-normal text-ctp-subtext0">{bookmarkCount} {bookmarkCount === 1 ? "bookmark" : "bookmarks"}</span>
+  </>;
+  const cardClassName = `${styles.link} group relative flex min-w-0 flex-1 flex-col items-center px-5 pb-3 pt-3 text-center`;
+  const cardStyle = { "--folder-color": color } as CSSProperties;
+  return (
+    <Card className="h-full max-w-none gap-0 p-0 transition-colors hover:[--surface-bottom:var(--color-ctp-surface0)] hover:[--surface-stroke-top:color-mix(in_srgb,var(--color-ctp-mauve)_60%,var(--border))]">
+      {onSelect
+        ? <button type="button" onClick={onSelect} className={cardClassName} style={cardStyle} aria-label={`Select ${name}`}>{content}</button>
+        : <Link href={href} aria-label={`Open ${name}`} className={cardClassName} style={cardStyle}>{content}</Link>}
       {selection && <div className="px-4 pb-3">{selection}</div>}
+      <div className="flex min-w-0 items-center gap-2 border-t border-ctp-surface1/40 px-3 py-2">
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">{titleAndCount}</div>
+        {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      </div>
     </Card>
   );
 }

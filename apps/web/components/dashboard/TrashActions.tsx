@@ -58,12 +58,12 @@ export function TrashActions({ bookmark }: { bookmark?: TrashedBookmark }) {
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className={`flex min-w-0 items-center gap-2 ${bookmark ? "flex-1" : "flex-wrap"}`}>
         <Button
           variant="outline"
           disabled={restoring || deleting}
           onClick={restore}
-          className="min-h-9 border-ctp-mauve/40 bg-ctp-mauve/10 px-3 py-1.5 text-xs text-ctp-mauve hover:border-ctp-mauve/60 hover:bg-ctp-mauve/20"
+          className={`min-h-9 border-ctp-mauve/40 bg-ctp-mauve/10 px-3 py-1.5 text-xs text-ctp-mauve hover:border-ctp-mauve/60 hover:bg-ctp-mauve/20 ${bookmark ? "min-w-0 flex-1" : ""}`}
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           <span>{restoring ? "Restoring…" : bookmark ? "Restore" : "Restore all"}</span>
@@ -73,7 +73,7 @@ export function TrashActions({ bookmark }: { bookmark?: TrashedBookmark }) {
           aria-label={bookmark ? `Delete ${bookmark.title} permanently` : "Delete all trashed bookmarks permanently"}
           disabled={restoring || deleting}
           onClick={() => setConfirmingDelete(true)}
-          className="min-h-9 border-ctp-red/40 bg-ctp-red/10 px-3 py-1.5 text-xs text-ctp-red hover:border-ctp-red/60 hover:bg-ctp-red/20"
+          className={`min-h-9 border-ctp-red/40 bg-ctp-red/10 px-3 py-1.5 text-xs text-ctp-red hover:border-ctp-red/60 hover:bg-ctp-red/20 ${bookmark ? "min-w-0 flex-1" : ""}`}
         >
           <Trash2 className="size-3.5" aria-hidden="true" />
           <span>{bookmark ? "Delete" : "Delete all"}</span>

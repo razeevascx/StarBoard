@@ -84,6 +84,26 @@ export async function createCollection(clerkUserId: string, name: string, descri
   ]);
 }
 
+export async function deleteCollections(clerkUserId: string, ids: string[]) {
+  if (!ids.length) return;
+  await sql.transaction((tx) => [
+    tx`SET LOCAL ROLE starboard_app`,
+    tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`DELETE FROM collections WHERE id = ANY(${ids}::uuid[])
+       AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})`,
+  ]);
+}
+
+export async function updateCollections(clerkUserId: string, ids: string[], name: string, description: string | null, color: string) {
+  await sql.transaction((tx) => [
+    tx`SET LOCAL ROLE starboard_app`,
+    tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`UPDATE collections SET name = ${name}, description = ${description}, color = ${color}, updated_at = now()
+       WHERE id = ANY(${ids}::uuid[])
+         AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})`,
+  ]);
+}
+
 export async function importBookmarks(clerkUserId: string, items: ImportedBookmark[], folders: ImportedFolder[] = [], duplicateHandling?: DuplicateHandling) {
   const planned = duplicateHandling
     ? planBookmarkImport(items, items.length ? await listBookmarks(clerkUserId) : [], duplicateHandling)
@@ -220,13 +240,13 @@ export async function deleteBookmark(clerkUserId: string, id: string) {
   if (!results[2]?.length) throw new Error("Bookmark not found.");
 }
 
-export async function listTrash(clerkUserId: string): Promise<Pick<SavedBookmark, "id" | "title" | "url">[]> {
+export async function listTrash(clerkUserId: string): Promise<Pick<SavedBookmark, "id" | "title" | "url" | "description">[]> {
   const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`SELECT id, title, url FROM bookmarks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
+    tx`SELECT id, title, url, description FROM bookmarks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
   ]);
-  return (results[2] ?? []) as Pick<SavedBookmark, "id" | "title" | "url">[];
+  return (results[2] ?? []) as Pick<SavedBookmark, "id" | "title" | "url" | "description">[];
 }
 
 export async function restoreBookmark(clerkUserId: string, id: string) {
@@ -267,7 +287,7 @@ export async function getBookmarkPreviewTarget(clerkUserId: string, id: string) 
   const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`SELECT url FROM bookmarks WHERE id = ${id} AND deleted_at IS NULL`,
+    tx`SELECT url FROM bookmarks WHERE id = ${id}`,
   ]);
   return results[2]?.[0] as { url: string } | undefined;
 }
