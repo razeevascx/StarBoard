@@ -104,6 +104,14 @@ export async function readSyncBookmarks(): Promise<SyncBookmark[]> {
   return collectSyncBookmarks(tree, installationId, downloadedIds);
 }
 
+export async function readImportBookmarks(): Promise<{ bookmarks: SyncBookmark[]; folders: SyncFolder[] }> {
+  const [tree, installationId] = await Promise.all([readBookmarkTree(), getInstallationId()]);
+  return {
+    bookmarks: collectSyncBookmarks(tree, installationId),
+    folders: collectSyncFolders(tree, installationId),
+  };
+}
+
 async function readDownloadedIds(): Promise<Set<string>> {
   const stored = await extensionApi?.storage?.local?.get(downloadedIdsKey);
   const ids = stored?.[downloadedIdsKey];

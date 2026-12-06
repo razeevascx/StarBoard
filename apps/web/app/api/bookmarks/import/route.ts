@@ -12,7 +12,8 @@ function corsHeaders(request: Request) {
       /^(?:moz-extension|safari-web-extension):\/\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(origin)
     );
 
-  if (!origin || (!isLocalExtension && !allowedOrigins.includes(origin))) return null;
+  const isSameOrigin = origin === new URL(request.url).origin;
+  if (!origin || (!isSameOrigin && !isLocalExtension && !allowedOrigins.includes(origin))) return null;
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -67,6 +68,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid JSON." }, { status: 400, headers: headers ?? {} });
   }
 
+  const duplicateHandling = (body as { duplicateHandling?: unknown } | null)?.duplicateHandling;
+  if (duplicateHandling !== undefined && duplicateHandling !== "skip" && duplicateHandling !== "replace" && duplicateHandling !== "keep") {
+    return Response.json({ error: "Invalid duplicate handling option." }, { status: 400, headers: headers ?? {} });
+  }
   const items = (body as { bookmarks?: unknown } | null)?.bookmarks;
   const folders = (body as { folders?: unknown } | null)?.folders ?? [];
   if (!Array.isArray(folders) || folders.length > 500 || folders.some((folder) =>
@@ -80,6 +85,10 @@ export async function POST(request: Request) {
   }
   if (!Array.isArray(items) || items.length > 500 || items.some((item) => {
     if (!item || typeof item !== "object") return true;
+    try {
+      const url = new URL(item.url);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return true;
+    } catch { return true; }
     const folderSourceId = item.folderSourceId ?? null;
     const folderName = item.folderName ?? null;
     const validFolder = (folderSourceId === null && folderName === null) ||
@@ -100,13 +109,13 @@ export async function POST(request: Request) {
     email: user?.primaryEmailAddress?.emailAddress ?? null,
     displayName: user?.fullName ?? user?.username ?? null,
   });
-  await importBookmarks(userId, (items as ImportedBookmark[]).map((item) => ({
+  const imported = await importBookmarks(userId, (items as ImportedBookmark[]).map((item) => ({
     ...item,
     folderSourceId: item.folderSourceId ?? null,
     folderName: item.folderName ?? null,
-  })), folders as ImportedFolder[]);
+  })), folders as ImportedFolder[], duplicateHandling);
   revalidatePath("/dashboard", "layout");
   revalidatePath("/dashboard/bookmarks");
   revalidatePath("/dashboard/collections");
-  return Response.json({ imported: items.length }, { headers: headers ?? {} });
+  return Response.json({ imported }, { headers: headers ?? {} });
 }

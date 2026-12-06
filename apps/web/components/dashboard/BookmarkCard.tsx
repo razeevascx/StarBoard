@@ -14,7 +14,7 @@ import type { Collection, SavedBookmark } from "@/lib/library";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 
-export function BookmarkCard({ bookmark, collections }: { bookmark: SavedBookmark; collections: Collection[] }) {
+export function BookmarkCard({ bookmark, collections, compact = false, selecting = false, selected = false, onSelect }: { bookmark: SavedBookmark; collections: Collection[]; compact?: boolean; selecting?: boolean; selected?: boolean; onSelect?: () => void }) {
   const router = useRouter();
   const cardRef = useRef<HTMLLIElement>(null);
   const requestedPreview = useRef(false);
@@ -68,8 +68,9 @@ export function BookmarkCard({ bookmark, collections }: { bookmark: SavedBookmar
 
   return (
     <li ref={cardRef} className="group">
+
       <Card className="h-full max-w-none gap-0 overflow-hidden p-0 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))]">
-        <div className="relative aspect-[16/9] overflow-hidden bg-ctp-surface0/50">
+        <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden bg-ctp-surface0/50"}>
           {imageUrl && !imageFailed ? (
             <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="object-cover" onError={() => setImageFailed(true)} />
           ) : (
@@ -86,19 +87,24 @@ export function BookmarkCard({ bookmark, collections }: { bookmark: SavedBookmar
             ) : <Globe2 className="size-5" aria-hidden="true" />}
             <span className="truncate">{host}</span>
           </div>
-          <h2 className="text-base font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-start gap-1.5 text-ctp-text hover:text-ctp-mauve">
-            <span className="line-clamp-2 break-words">{bookmark.title}</span>
+          <h2 className="text-[15px] font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex max-w-full items-center gap-1.5 text-ctp-text hover:text-ctp-mauve">
+            <span className="truncate">{bookmark.title}</span>
             <ExternalLink className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
           </a></h2>
           {bookmark.description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{bookmark.description}</p>}
           {error && <p role="alert" className="mt-2 text-xs text-ctp-red">{error}</p>}
         </CardContent>
         <CardFooter className="mt-auto justify-between gap-2 border-border/60 px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {selecting && <label className="inline-flex shrink-0 cursor-pointer items-center px-2.5 py-1">
+              <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${bookmark.title}`} className="size-4 cursor-pointer accent-ctp-mauve" />
+            </label>}
           {bookmark.collectionId && bookmark.collectionName && color ? (
             <Link href={`/dashboard/collections/${bookmark.collectionId}`} className="max-w-[70%] truncate rounded-md border px-2.5 py-1 text-xs font-medium hover:opacity-80" style={{ color, backgroundColor: `${color}1f`, borderColor: `${color}55` }}>
               {bookmark.collectionName}
             </Link>
           ) : <span className="text-xs text-ctp-overlay0">Unfiled</span>}
+          </div>
           <div className="flex items-center gap-1">
             <button type="button" aria-label={`Edit ${bookmark.title}`} title="Edit bookmark" onClick={() => setEditing(true)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text">
               <Pencil className="size-4" aria-hidden="true" />

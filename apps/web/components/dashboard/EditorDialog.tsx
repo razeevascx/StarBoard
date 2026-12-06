@@ -79,7 +79,7 @@ export function EditorDialog({
       aria-labelledby={titleId}
       className="m-auto w-full max-w-lg overscroll-contain bg-transparent p-4 text-foreground backdrop:overflow-hidden backdrop:bg-ctp-crust/75 backdrop:overscroll-contain backdrop:backdrop-blur-sm"
     >
-      <Card className="max-h-[90dvh] w-full max-w-none overflow-y-auto shadow-2xl">
+      <Card className="max-h-[90dvh] w-full max-w-none overflow-y-auto border-ctp-mauve/30 shadow-2xl ring-1 ring-ctp-mauve/40">
         <CardHeader className="items-center">
           <CardTitle id={titleId} className="text-xl">
             {title}
