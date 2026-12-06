@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { Card } from "@/components/hangry-ui/components/card";
 import styles from "./FolderCard.module.css";
@@ -11,9 +11,10 @@ type FolderCardProps = {
   description: string | null;
   bookmarkCount: number;
   color: string;
+  selection?: ReactNode;
 };
 
-export function FolderCard({ href, name, description, bookmarkCount, color }: Readonly<FolderCardProps>) {
+export function FolderCard({ href, name, description, bookmarkCount, color, selection }: Readonly<FolderCardProps>) {
   return (
     <Card className="h-full max-w-none gap-0 p-0 transition-colors hover:[--surface-bottom:var(--color-ctp-surface0)] hover:[--surface-stroke-top:color-mix(in_srgb,var(--color-ctp-mauve)_60%,var(--border))]">
       <Link href={href} className={`${styles.link} group relative flex h-full min-w-0 flex-col items-center px-5 pb-6 pt-3 text-center`} style={{ "--folder-color": color } as CSSProperties}>
@@ -41,6 +42,7 @@ export function FolderCard({ href, name, description, bookmarkCount, color }: Re
         {description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{description}</p>}
         <p className="mt-auto pt-3 text-xs leading-normal text-ctp-subtext0">{bookmarkCount} {bookmarkCount === 1 ? "bookmark" : "bookmarks"}</p>
       </Link>
+      {selection && <div className="px-4 pb-3">{selection}</div>}
     </Card>
   );
 }

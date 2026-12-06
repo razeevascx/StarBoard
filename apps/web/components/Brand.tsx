@@ -12,7 +12,7 @@ export function BrandMark({ size = 32, showWordmark = true }: { size?: number; s
 
 export function Brand({ href = "/", showWordmark = true }: { href?: string; showWordmark?: boolean }) {
   return (
-    <Link href={href} aria-label="StartBoard home" className="inline-flex shrink-0 items-center gap-2.5">
+    <Link href={href} aria-label="StartBoard home" className="inline-flex shrink-0 items-center gap-0.5">
       <BrandMark showWordmark={showWordmark} />
     </Link>
   );
