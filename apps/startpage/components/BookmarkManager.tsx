@@ -1,8 +1,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './hangry-ui/components/tabs';
-import { ArrowLeft, Folder } from 'lucide-react';
-import { memo } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Folder, StickyNote } from 'lucide-react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { FolderItem, BookmarkLink } from '../lib/bookmark';
 import QuickLinks from './QuickLinks';
+import NotesPanel from './NotesPanel';
+
+const BOOKMARK_VIEW_KEY = 'starboard-bookmark-view';
 
 interface BookmarkManagerProps {
   bookmarkLinks: BookmarkLink[];
@@ -27,6 +30,30 @@ const BookmarkManager = memo(function BookmarkManager({
   sidebarOpen,
   onSidebarToggle,
 }: BookmarkManagerProps) {
+  const [notesOpen, setNotesOpen] = useState(() => localStorage.getItem(BOOKMARK_VIEW_KEY) === 'notes');
+  const folderTabsRef = useRef<HTMLDivElement>(null);
+  const [folderScroll, setFolderScroll] = useState({ left: false, right: false });
+  const scrollFolderTabs = (amount: number) => folderTabsRef.current?.scrollBy({ left: amount, behavior: 'smooth' });
+  useEffect(() => {
+    const element = folderTabsRef.current;
+    if (!element) return;
+    const updateScrollState = () => setFolderScroll({
+      left: element.scrollLeft > 0,
+      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+    });
+    updateScrollState();
+    element.addEventListener('scroll', updateScrollState, { passive: true });
+    const observer = new ResizeObserver(updateScrollState);
+    observer.observe(element);
+    return () => {
+      element.removeEventListener('scroll', updateScrollState);
+      observer.disconnect();
+    };
+  }, [folders.length]);
+
+  useEffect(() => {
+    localStorage.setItem(BOOKMARK_VIEW_KEY, notesOpen ? 'notes' : 'folders');
+  }, [notesOpen]);
 
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const visibleFolders = folders.filter((folder) => (folder.count ?? 0) > 0 &&
@@ -55,17 +82,30 @@ const BookmarkManager = memo(function BookmarkManager({
           document.getElementById('bookmark-sidebar-toggle')?.focus();
         }
       }}
-      className="min-w-0 shrink-0 flex-none gap-2 px-3 py-2 text-xs font-black tracking-wide"
+      className="!min-h-7 min-w-0 shrink-0 flex-none gap-1 px-1.5 py-0.5 text-xs font-black tracking-wide"
     >
       <Folder className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 max-w-64 truncate" title={folder.title}>{folder.title}</span>
+      <span className="min-w-0 max-w-40 truncate" title={folder.title}>{folder.title}</span>
     </TabsTrigger>
   ));
+  const notesTab = (
+    <TabsTrigger value="notes" onClick={() => setNotesOpen(true)} className="!min-h-7 shrink-0 gap-1 px-1.5 py-0.5 text-xs font-black tracking-wide">
+      <StickyNote className="size-3.5 shrink-0" aria-hidden="true" />
+      Notes
+    </TabsTrigger>
+  );
 
   return (
     <Tabs
-      value={selectedTabId ?? ''}
-      onValueChange={onFolderSelect}
+      value={notesOpen ? 'notes' : selectedTabId ?? ''}
+      onValueChange={(value) => {
+        if (value === 'notes') {
+          setNotesOpen(true);
+          return;
+        }
+        setNotesOpen(false);
+        onFolderSelect(value);
+      }}
       orientation={folderNavigation === 'sidebar' ? 'vertical' : 'horizontal'}
       className={`mx-auto min-h-0 w-full max-w-6xl flex-1 ${folderNavigation === 'bottom' ? 'pb-12' : ''}`}
     >
@@ -87,6 +127,9 @@ const BookmarkManager = memo(function BookmarkManager({
           </TabsContent>
         ))}
         {!selectedTabId && <QuickLinks links={links} onFolderClick={onFolderSelect} layout={layout} columns={columns} />}
+        <TabsContent value="notes">
+          {notesOpen && <NotesPanel />}
+        </TabsContent>
       </div>
 
       {folderNavigation === "sidebar" ? (
@@ -99,17 +142,33 @@ const BookmarkManager = memo(function BookmarkManager({
         >
 
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
-            <TabsList aria-label="Bookmark folders" className="w-full items-stretch justify-start gap-1 p-1">
+            <TabsList aria-label="Bookmark folders" className="w-full items-stretch justify-start gap-1 rounded-lg border border-ctp-surface1/50 bg-(--card)/60 p-1 shadow-sm backdrop-blur-xl">
               {folderButtons}
             </TabsList>
+                <TabsList aria-label="Notes" className="mt-2 w-full justify-start rounded-lg border border-ctp-surface1/50 bg-(--card)/60 p-1 shadow-sm backdrop-blur-xl">
+                  {notesTab}
+                </TabsList>
           </div>
         </aside>
       ) : (
         <div className="fixed bottom-0 left-0 z-50 w-full border-t border-ctp-surface1/30 bg-ctp-mantle/30 backdrop-blur-xl">
           <div className="mx-auto max-w-6xl">
-            <div className="flex items-center justify-center">
-              <TabsList aria-label="Bookmark folders" className="max-w-full justify-start overflow-x-auto no-scrollbar p-1">
-                {folderButtons}
+            <div className="mx-auto flex max-w-[min(100%,48rem)] items-center gap-1 px-2">
+              <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-lg border border-ctp-surface1/50 bg-(--card)/60 p-1 shadow-sm backdrop-blur-xl">
+                <button type="button" aria-label="Scroll folders left" disabled={!folderScroll.left} onClick={() => scrollFolderTabs(-192)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-ctp-surface1/50 bg-(--card)/60 text-ctp-subtext1 shadow-sm backdrop-blur-xl transition-colors hover:bg-ctp-surface0 hover:text-ctp-text disabled:pointer-events-none disabled:opacity-35">
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                </button>
+                <div ref={folderTabsRef} className="min-w-0 flex-1 overscroll-x-contain overflow-x-auto no-scrollbar">
+                  <TabsList aria-label="Bookmark folders" className="w-max max-w-none justify-start bg-transparent p-1">
+                    {folderButtons}
+                  </TabsList>
+                </div>
+                <button type="button" aria-label="Scroll folders right" disabled={!folderScroll.right} onClick={() => scrollFolderTabs(192)} className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-ctp-surface1/50 bg-(--card)/60 text-ctp-subtext1 shadow-sm backdrop-blur-xl transition-colors hover:bg-ctp-surface0 hover:text-ctp-text disabled:pointer-events-none disabled:opacity-35">
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <TabsList aria-label="Notes" className="h-10 shrink-0 rounded-lg border border-ctp-surface1/50 bg-(--card)/60 p-1 shadow-sm backdrop-blur-xl">
+                {notesTab}
               </TabsList>
             </div>
           </div>

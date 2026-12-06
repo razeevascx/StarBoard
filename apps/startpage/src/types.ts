@@ -4,6 +4,7 @@ export interface AppConfig {
   theme: ThemeId;
   customBackgroundEnabled: boolean;
   uploadedImages: string[];
+  interfaceScale: number;
   backgroundBlur: number;
   backgroundOpacity: number;
   showClock: boolean;

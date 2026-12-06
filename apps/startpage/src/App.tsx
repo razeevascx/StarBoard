@@ -55,6 +55,13 @@ export default function App() {
 
   const [config, setConfig] = useState<AppConfig>(() => loadConfig());
 
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${config.interfaceScale}%`;
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [config.interfaceScale]);
+
   const handlePermissionStateChange = useCallback((perm: 'bookmarks') => {
     setHasPermission((prev) => ({ ...prev, [perm]: true }));
   }, []);

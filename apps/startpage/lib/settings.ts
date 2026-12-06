@@ -7,6 +7,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   theme: 'mocha',
   customBackgroundEnabled: false,
   uploadedImages: [],
+  interfaceScale: 100,
   backgroundBlur: 0,
   backgroundOpacity: 100,
   showClock: true,
@@ -109,6 +110,8 @@ export function loadConfig(): AppConfig {
       ...(Array.isArray(parsed.uploadedImages) ? parsed.uploadedImages.filter((image): image is string => typeof image === 'string' && image.length > 0) : []),
       ...(parsed.bgType === 'image' && parsed.bgValue ? [parsed.bgValue] : []),
     ])],
+    interfaceScale: typeof parsed.interfaceScale === 'number' && Number.isFinite(parsed.interfaceScale)
+      ? Math.min(120, Math.max(80, parsed.interfaceScale)) : DEFAULT_CONFIG.interfaceScale,
     showClock: parsed.showClock ?? DEFAULT_CONFIG.showClock,
     showGreeting: parsed.showGreeting ?? DEFAULT_CONFIG.showGreeting,
     showBookmarks: parsed.showBookmarks ?? DEFAULT_CONFIG.showBookmarks,

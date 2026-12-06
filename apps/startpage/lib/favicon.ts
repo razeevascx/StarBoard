@@ -93,25 +93,28 @@ export async function getBrowserCachedImageUrl(url: string, pageUrl?: string, to
 
   try {
     const browserCache = await caches.open(IMAGE_CACHE_NAME);
-    const cachedResponse = await browserCache.match(url);
+    const proxyEndpoint = pageUrl
+      ? `${(import.meta.env.VITE_WEB_URL || 'https://starboard.razeev.com').replace(/\/$/, '')}/api/preview/image?url=${encodeURIComponent(pageUrl)}`
+      : url;
+    const cachedResponse = await browserCache.match(proxyEndpoint) ?? await browserCache.match(url);
     if (cachedResponse) {
       const cachedAt = Number(cachedResponse.headers.get('x-starboard-cached-at'));
       if (Number.isFinite(cachedAt) && Date.now() - cachedAt < PREVIEW_CACHE_TTL) {
         return URL.createObjectURL(await cachedResponse.blob());
       }
+      await browserCache.delete(proxyEndpoint);
       await browserCache.delete(url);
     }
 
     if (pageUrl && token) {
-      const endpoint = `${(import.meta.env.VITE_WEB_URL || 'https://starboard.razeev.com').replace(/\/$/, '')}/api/preview/image?url=${encodeURIComponent(pageUrl)}`;
-      const response = await fetch(endpoint, {
+      const response = await fetch(proxyEndpoint, {
         credentials: 'include',
         priority: 'low',
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.ok) {
         const blob = await response.blob();
-        await browserCache.put(url, new Response(blob, {
+        await browserCache.put(proxyEndpoint, new Response(blob, {
           headers: {
             'Content-Type': blob.type || 'application/octet-stream',
             'x-starboard-cached-at': String(Date.now()),
