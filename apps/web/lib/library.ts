@@ -1,4 +1,5 @@
 import "server-only";
+import { planBookmarkImport, type DuplicateHandling } from "./import-duplicates";
 
 import { sql } from "@/db";
 import { groupImportedCollections, type StoredCollection } from "./collection-groups";
@@ -83,8 +84,11 @@ export async function createCollection(clerkUserId: string, name: string, descri
   ]);
 }
 
-export async function importBookmarks(clerkUserId: string, items: ImportedBookmark[], folders: ImportedFolder[] = []) {
-  const payload = JSON.stringify(items);
+export async function importBookmarks(clerkUserId: string, items: ImportedBookmark[], folders: ImportedFolder[] = [], duplicateHandling?: DuplicateHandling) {
+  const planned = duplicateHandling
+    ? planBookmarkImport(items, items.length ? await listBookmarks(clerkUserId) : [], duplicateHandling)
+    : items.map((item) => ({ ...item, targetId: null }));
+  const payload = JSON.stringify(planned);
   await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
@@ -109,16 +113,26 @@ export async function importBookmarks(clerkUserId: string, items: ImportedBookma
        SELECT users.id, incoming."sourceId", collections.id, incoming.title, incoming.url
        FROM app_users users
        CROSS JOIN jsonb_to_recordset(${payload}::jsonb)
-         AS incoming("sourceId" text, "folderSourceId" text, title text, url text)
+         AS incoming("sourceId" text, "folderSourceId" text, title text, url text, "targetId" uuid)
        LEFT JOIN collections ON collections.owner_id = users.id
          AND collections.source_id = incoming."folderSourceId"
        WHERE users.clerk_user_id = ${clerkUserId}
+         AND incoming."targetId" IS NULL
        ON CONFLICT (owner_id, source_id) DO UPDATE
          SET title = CASE WHEN bookmarks.is_user_edited THEN bookmarks.title ELSE EXCLUDED.title END,
              url = CASE WHEN bookmarks.is_user_edited THEN bookmarks.url ELSE EXCLUDED.url END,
              collection_id = CASE WHEN bookmarks.is_user_edited THEN bookmarks.collection_id ELSE EXCLUDED.collection_id END,
              updated_at = now()`,
+    tx`UPDATE bookmarks SET title = incoming.title, url = incoming.url,
+         collection_id = collections.id, updated_at = now(), is_user_edited = true
+       FROM app_users users
+       CROSS JOIN jsonb_to_recordset(${payload}::jsonb)
+         AS incoming("targetId" uuid, "folderSourceId" text, title text, url text)
+       LEFT JOIN collections ON collections.owner_id = users.id AND collections.source_id = incoming."folderSourceId"
+       WHERE bookmarks.id = incoming."targetId" AND bookmarks.owner_id = users.id
+         AND users.clerk_user_id = ${clerkUserId}`,
   ]);
+  return planned.length;
 }
 
 export async function listBookmarks(clerkUserId: string): Promise<SavedBookmark[]> {

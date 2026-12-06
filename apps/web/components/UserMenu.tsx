@@ -1,6 +1,6 @@
 
 import { UserButton, useUser } from "@clerk/nextjs";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, CircleHelp } from "lucide-react";
 
 export function UserMenu({ expanded = false }: { expanded?: boolean }) {
   const { user } = useUser();
@@ -16,6 +16,7 @@ export function UserMenu({ expanded = false }: { expanded?: boolean }) {
       } : {}),
     } }}>
       <UserButton.MenuItems>
+        <UserButton.Link label="Help" labelIcon={<CircleHelp className="size-4" aria-hidden="true" />} href="/#faq" />
         <UserButton.Action label="manageAccount" />
         <UserButton.Action label="signOut" />
       </UserButton.MenuItems>

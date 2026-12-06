@@ -130,7 +130,7 @@ export function DashboardShell({
         >
           <DashboardSidebar collections={collections} onClose={() => drawerRef.current?.close()} mobile />
         </dialog>
-        <main className="relative min-w-0 flex-1 px-4 pb-6 pt-20 sm:px-8 sm:pb-12 sm:pt-24 md:pt-2 md:pb-12">
+        <main className="relative min-w-0 flex-1 px-4 pb-20 pt-20 sm:px-8 sm:pb-24 sm:pt-24 md:pt-2 md:pb-2">
           {(!desktop || !open) && (
             <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 border-b border-ctp-surface1/40 bg-ctp-base px-4 py-3 md:inset-auto md:left-4 md:top-3 md:justify-start md:border-0 md:bg-transparent md:p-0">
             <Brand showWordmark={false} />
@@ -147,7 +147,7 @@ export function DashboardShell({
             </button>
             </div>
           )}
-          <div className="relative mx-auto w-full max-w-6xl rounded-xl border border-ctp-surface1/60 bg-ctp-mantle/50 p-4 shadow-sm sm:p-6">
+          <div className="relative mx-auto min-h-[calc(100dvh-10rem)] w-full max-w-6xl rounded-xl border border-ctp-surface1/60 bg-ctp-mantle/50 p-4 shadow-sm sm:min-h-[calc(100dvh-12rem)] sm:p-6 md:min-h-[calc(100dvh-1rem)]">
             {children}
           </div>
         </main>

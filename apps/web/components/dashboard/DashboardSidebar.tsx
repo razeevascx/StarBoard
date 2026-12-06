@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronRight, PanelLeftClose, Plus } from "lucide-react";
+import { ChevronRight, PanelLeftClose, Plus, Upload } from "lucide-react";
+import { Sheet } from "@/components/hangry-ui/components/sheet";
+import { BookmarkImportOptions } from "./BookmarkImportOptions";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 import { ModelContextProtocolDark } from "@ridemountainpig/svgl-react";
@@ -41,7 +43,7 @@ export function DashboardSidebar({
   return (
     <aside
       id={id}
-      className="flex h-dvh flex-col border-b border-ctp-surface1/40 bg-ctp-mantle/50 md:sticky md:top-0 md:w-64 md:shrink-0 md:self-start md:border-r md:border-b-0"
+      className="flex h-dvh flex-col border-b border-ctp-surface1/40 bg-ctp-mantle/50 md:sticky md:top-0 md:w-72 md:shrink-0 md:self-start md:border-r md:border-b-0"
       onClick={(event) => {
         if (mobile && (event.target as HTMLElement).closest("a[href]")) onClose?.();
       }}
@@ -79,7 +81,7 @@ export function DashboardSidebar({
                     key={href}
                     href={href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`flex min-h-9 min-w-0 items-center gap-2 px-3 py-2 text-sm font-normal leading-normal transition-colors ${isActive ? "rounded-md bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext1 hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}
+                    className={`flex min-h-9 min-w-0 items-center gap-2 px-3 py-2 text-sm font-normal leading-normal transition-colors ${isActive ? "rounded-md bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}
                   >
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                       <path d={icon} />
@@ -103,16 +105,18 @@ export function DashboardSidebar({
       </nav>
       <nav aria-label="Tools and help" className="mt-auto shrink-0 space-y-0.5 border-t border-ctp-surface1/40 px-3 pt-3 pb-2 shadow-[0_-1px_0_0_var(--color-ctp-base)]">
         <p className="mb-1 px-3 text-xs font-normal leading-normal text-ctp-subtext0">Tools</p>
-        <Link href="/dashboard/mcp" aria-current={pathname === "/dashboard/mcp" ? "page" : undefined} className={`flex min-h-9 items-center gap-2 px-3 py-2 text-sm font-normal leading-normal transition-colors ${pathname === "/dashboard/mcp" ? "rounded-md bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext1 hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
+        <Sheet
+          side="right"
+          title="Import browser bookmarks"
+          description=""
+          triggerLabel={<><Upload className="size-4 shrink-0" aria-hidden="true" />Import bookmarks</>}
+          triggerClassName="flex min-h-9 w-full justify-start gap-2 rounded-none px-3 py-2 text-sm font-normal leading-normal text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"
+        >
+          <BookmarkImportOptions />
+        </Sheet>
+        <Link href="/dashboard/mcp" aria-current={pathname === "/dashboard/mcp" ? "page" : undefined} className={`flex min-h-9 items-center gap-2 px-3 py-2 text-sm font-normal leading-normal transition-colors ${pathname === "/dashboard/mcp" ? "rounded-md bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
           <ModelContextProtocolDark width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />
           MCP
-        </Link>
-        <Link href="/#faq" className="flex min-h-9 items-center gap-2 px-3 py-2 text-sm font-normal text-ctp-subtext1 transition-colors hover:bg-ctp-surface0/50 hover:text-ctp-text">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5M12 16h.01" />
-          </svg>
-          Help
         </Link>
       </nav>
       <div className="shrink-0 border-t border-ctp-surface1/40 p-2">
@@ -142,7 +146,7 @@ function FolderLinks({ collections, pathname, parentId = null, ancestors = [] }:
     const active = pathname === href;
     const hasChildren = collections.some((child) => child.parentId === collection.id);
     const link = (
-      <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-9 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm leading-normal transition-colors ${active ? "rounded-md bg-ctp-surface0 font-normal text-ctp-text" : "text-ctp-subtext1 hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
+      <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-9 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm leading-normal transition-colors ${active ? "rounded-md bg-ctp-surface0 font-normal text-ctp-text" : "text-ctp-subtext1 hover:rounded-md hover:bg-ctp-surface0/50 hover:text-ctp-text"}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke={collectionColor(collection.id, collection.color)} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V4h6l2 3h10v13H3V7Z" /></svg>
         <span className="truncate">{collection.name}</span>
       </Link>
