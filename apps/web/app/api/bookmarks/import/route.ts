@@ -24,6 +24,7 @@ function corsHeaders(request: Request) {
   };
 }
 
+
 export function OPTIONS(request: Request) {
   const headers = corsHeaders(request);
   if (!headers) return new Response(null, { status: 403 });

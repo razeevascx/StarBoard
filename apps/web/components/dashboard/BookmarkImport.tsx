@@ -2,10 +2,11 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
+import { Upload } from "./pika-icons";
 import { parseBookmarkHtml } from "@/lib/bookmark-html";
 import type { DuplicateHandling } from "@/lib/import-duplicates";
 import { Card } from "@/components/hangry-ui/components/card";
+import { BookmarkImportList } from "./BookmarkImportList";
 
 type ImportData = Awaited<ReturnType<typeof parseBookmarkHtml>>;
 
@@ -81,8 +82,8 @@ export function BookmarkImport({ titleId, formId, duplicateHandling, onSelection
     } finally { changeBusy(false); router.refresh(); }
   }
 
-  return <form id={formId} onSubmit={submit} className="mt-5 space-y-4" aria-labelledby={titleId} aria-busy={busy}>
-    <Card size="sm" className={`max-w-none border bg-ctp-base/40 transition-colors ${dragging ? "border-ctp-mauve bg-ctp-mauve/10" : "border-dashed border-ctp-surface1"}`}>
+  return <form id={formId} onSubmit={submit} className="mt-5 w-full space-y-4" aria-labelledby={titleId} aria-busy={busy}>
+    {!fileName ? <Card size="sm" className={`max-w-none border bg-ctp-base/40 transition-colors ${dragging ? "border-ctp-mauve bg-ctp-mauve/10" : "border-dashed border-ctp-surface1"}`}>
       <label
         htmlFor={`${id}-file`}
         onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true); }}
@@ -96,20 +97,19 @@ export function BookmarkImport({ titleId, formId, duplicateHandling, onSelection
         <span className="text-base font-semibold text-ctp-text">Drop your file here</span>
         <span className="mt-1 text-xs text-ctp-subtext0">HTML bookmark file, up to 10 MB</span>
         <span className="mt-3 inline-flex min-h-9 items-center justify-center rounded-md bg-ctp-surface0 px-3 py-1.5 text-xs font-semibold text-ctp-text transition-colors hover:bg-ctp-surface1">Choose bookmark file</span>
-        {fileName && <span className="mt-3 max-w-full truncate text-xs text-ctp-subtext0">{fileName}</span>}
       </label>
+    </Card> : <Card size="sm" className="max-w-none border border-ctp-surface1 bg-ctp-base/40 !p-1">
+      <div className="flex items-center justify-between gap-1 px-1 py-0.5">
+        <span className="min-w-0 truncate text-[11px] text-ctp-text" title={fileName}>{fileName}</span>
+        <label htmlFor={`${id}-file`} className="shrink-0 cursor-pointer rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-ctp-mauve hover:bg-ctp-surface0 focus-within:outline-2 focus-within:outline-ctp-mauve">Choose another file</label>
+      </div>
+    </Card>}
       <input id={`${id}-file`} name="bookmarks" type="file" accept=".html,.htm,text/html" disabled={busy} aria-describedby={`${id}-help`} onChange={(event) => void load(event.target.files?.[0])} className="sr-only" />
       <p id={`${id}-help`} className="sr-only">Up to 10 MB.</p>
-    </Card>
-    {data && <fieldset disabled={busy} className="space-y-3">
+    {data && <fieldset disabled={busy} className="w-full min-w-0 space-y-3">
       <legend className="mb-2 text-sm">Choose bookmarks ({selected.size} selected)</legend>
-      <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={selected.size === data.bookmarks.length} onChange={(event) => select(new Set(event.target.checked ? data.bookmarks.map((item) => item.sourceId) : []))} />Select all</label>
-      <div className="max-h-64 space-y-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {data.bookmarks.map((item) => <label key={item.sourceId} className="flex min-h-12 items-start gap-3 rounded-md p-2 hover:bg-ctp-surface0/50">
-          <input type="checkbox" className="mt-1" checked={selected.has(item.sourceId)} onChange={(event) => { const next = new Set(selected); if (event.target.checked) next.add(item.sourceId); else next.delete(item.sourceId); select(next); }} />
-          <span className="min-w-0 text-sm"><span className="block truncate">{item.title}</span><span className="block truncate text-xs text-ctp-subtext0">{item.url}</span></span>
-        </label>)}
-      </div>
+      <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="size-4 appearance-none rounded-md border border-ctp-overlay0 bg-transparent checked:border-ctp-mauve checked:bg-ctp-mauve focus-visible:outline-2 focus-visible:outline-ctp-mauve" checked={selected.size === data.bookmarks.length} onChange={(event) => select(new Set(event.target.checked ? data.bookmarks.map((item) => item.sourceId) : []))} />Select all</label>
+      <BookmarkImportList items={data.bookmarks} folders={data.folders} selected={selected} onSelectionChange={select} />
       {data.skipped > 0 && <p className="text-xs text-ctp-subtext0">{data.skipped} unsupported links excluded.</p>}
     </fieldset>}
     <p role="status" className="text-sm text-ctp-green">{status}</p>

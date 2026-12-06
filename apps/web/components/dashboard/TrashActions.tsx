@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { RefreshCcw as RotateCcw, Trash2 } from "./pika-icons";
 import {
   permanentlyDeleteBookmarkAction,
   permanentlyDeleteAllTrashedBookmarksAction,

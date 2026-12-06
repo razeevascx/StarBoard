@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Palette, Plus } from "lucide-react";
+import { Palette, Plus } from "./pika-icons";
 import { createCollectionAction } from "@/app/dashboard/collections/actions";
 import { Tabs, TabsList, TabsTrigger } from "@/components/hangry-ui/components/tabs";
 import { toast } from "@/components/hangry-ui/components/toast";
