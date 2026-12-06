@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, ExternalLink, Globe2, Grid, Trash2, List, Search } from "./pika-icons";
-import type { SavedBookmark } from "@/lib/library";
+import type { Collection, SavedBookmark } from "@/lib/library";
+import { collectionColor } from "@/lib/collection-colors";
 import { Card, CardContent, CardFooter } from "@/components/hangry-ui/components/card";
 import { TrashActions } from "./TrashActions";
+import { TrashCollectionActions } from "./TrashCollectionActions";
+import { FolderIllustration } from "./FolderCard";
 
-export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url" | "description">[] }) {
+export function TrashView({ bookmarks, collections }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url" | "description">[]; collections: Collection[] }) {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [selecting, setSelecting] = useState(false);
@@ -19,6 +22,7 @@ export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" |
   });
   const query = search.trim().toLowerCase();
   const filtered = bookmarks.filter((bookmark) => `${bookmark.title} ${bookmark.url}`.toLowerCase().includes(query));
+  const filteredCollections = collections.filter((item) => `${item.name} ${item.description ?? ""}`.toLowerCase().includes(query));
 
   return <>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-ctp-surface1/40 pb-4 lg:flex-nowrap">
@@ -34,10 +38,13 @@ export function TrashView({ bookmarks }: { bookmarks: Pick<SavedBookmark, "id" |
       </div>
 
     </div>
-    {bookmarks.length > 0 && <div className="mt-4 flex justify-end"><TrashActions /></div>}
+    {bookmarks.length + collections.length > 0 && <div className="mt-4 flex justify-end"><TrashActions hasBookmarks={bookmarks.length > 0} hasCollections={collections.length > 0} /></div>}
+    {filteredCollections.length > 0 && <section aria-label="Trashed collections" className="mt-6"><h2 className="mb-4 text-sm font-medium text-ctp-subtext1">Collections</h2><ul className={`grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
+      {filteredCollections.map((item) => <li key={item.id}><Card className="h-full max-w-none gap-0 p-0"><CardContent className="flex flex-1 flex-col items-center justify-center px-4 py-3 text-center"><FolderIllustration color={collectionColor(item.id, item.color)} /><h3 className="max-w-full truncate text-base font-semibold text-ctp-text">{item.name}</h3><p className="text-xs text-ctp-subtext0">{item.bookmarkCount} {item.bookmarkCount === 1 ? "bookmark" : "bookmarks"}</p></CardContent><CardFooter className="border-border/60 px-2 py-1 pt-1"><TrashCollectionActions collection={item} /></CardFooter></Card></li>)}
+    </ul></section>}
     {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
       {filtered.map((bookmark) => <TrashCard key={bookmark.id} bookmark={bookmark} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />)}
-    </ul> : <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length ? "No bookmarks match your search." : "No removed bookmarks."}</p>}
+    </ul> : !filteredCollections.length && <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length || collections.length ? "No items match your search." : "Trash is empty."}</p>}
 
   </>;
 }

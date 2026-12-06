@@ -152,7 +152,7 @@ function FolderLinks({ collections, pathname, parentId = null, ancestors = [] }:
     if (!hasChildren) return <div key={collection.id}>{link}</div>;
     return (
         <details key={collection.id} className="[&[open]>summary>svg]:rotate-90">
-          <summary className={`flex min-h-9 cursor-pointer list-none items-center rounded-md pl-4 text-ctp-subtext0 hover:bg-ctp-surface0/50 hover:text-ctp-text [&::-webkit-details-marker]:hidden ${active ? "bg-ctp-surface0" : ""}`}>
+          <summary className={`flex min-h-9 cursor-pointer list-none items-center rounded-md text-ctp-subtext0 hover:bg-ctp-surface0/50 hover:text-ctp-text [&::-webkit-details-marker]:hidden ${active ? "bg-ctp-surface0" : ""}`}>
             <span className={`flex min-h-9 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm leading-normal ${active ? "text-ctp-text" : "text-ctp-subtext1"}`}>
               <Folder aria-hidden="true" className="size-4 shrink-0" style={{ color: collectionColor(collection.id, collection.color) }} />
               <span className="truncate">{collection.name}</span>

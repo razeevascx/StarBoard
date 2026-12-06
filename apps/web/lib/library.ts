@@ -65,23 +65,29 @@ export async function listCollections(clerkUserId: string): Promise<Collection[]
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
     tx`SELECT collections.id, collections.source_id AS "sourceId", parent.id AS "parentId", collections.name, collections.description, collections.color,
           count(bookmarks.id)::int AS "bookmarkCount"
-       FROM collections LEFT JOIN collections parent ON parent.source_id = collections.parent_source_id
-         AND parent.owner_id = collections.owner_id
+       FROM collections LEFT JOIN collections parent ON parent.owner_id = collections.owner_id
+         AND (parent.id = collections.parent_id OR (parent.source_id = collections.parent_source_id AND collections.parent_id IS NULL))
+         AND parent.deleted_at IS NULL
        LEFT JOIN bookmarks ON bookmarks.collection_id = collections.id
          AND bookmarks.deleted_at IS NULL
+       WHERE collections.deleted_at IS NULL
        GROUP BY collections.id, parent.id ORDER BY collections.created_at DESC`,
   ]);
   return groupImportedCollections((results[2] ?? []) as StoredCollection[]);
 }
 
-export async function createCollection(clerkUserId: string, name: string, description: string | null, color: string) {
-  await sql.transaction((tx) => [
+export async function createCollection(clerkUserId: string, name: string, description: string | null, color: string, parentId: string | null = null) {
+  const results = await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`INSERT INTO collections (owner_id, name, description, color)
-       SELECT id, ${name}, ${description}, ${color} FROM app_users
-       WHERE clerk_user_id = ${clerkUserId}`,
+    tx`INSERT INTO collections (owner_id, name, description, color, parent_id)
+       SELECT users.id, ${name}, ${description}, ${color}, parent.id FROM app_users users
+       LEFT JOIN collections parent ON parent.id = ${parentId}::uuid AND parent.owner_id = users.id AND parent.deleted_at IS NULL
+       WHERE users.clerk_user_id = ${clerkUserId}
+         AND (${parentId}::uuid IS NULL OR parent.id IS NOT NULL)
+       RETURNING id`,
   ]);
+  if (!results[2]?.length) throw new Error("Parent collection not found.");
 }
 
 export async function deleteCollections(clerkUserId: string, ids: string[]) {
@@ -89,8 +95,71 @@ export async function deleteCollections(clerkUserId: string, ids: string[]) {
   await sql.transaction((tx) => [
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
-    tx`DELETE FROM collections WHERE id = ANY(${ids}::uuid[])
-       AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})`,
+    tx`WITH RECURSIVE targets AS (
+         SELECT id, owner_id, source_id FROM collections
+         WHERE id = ANY(${ids}::uuid[]) AND deleted_at IS NULL
+           AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})
+         UNION
+         SELECT child.id, child.owner_id, child.source_id FROM collections child
+         JOIN targets parent ON child.owner_id = parent.owner_id
+           AND (child.parent_id = parent.id OR (parent.source_id IS NOT NULL AND child.parent_source_id = parent.source_id))
+         WHERE child.deleted_at IS NULL
+       )
+       UPDATE collections SET deleted_at = now(), updated_at = now()
+       WHERE id IN (SELECT id FROM targets)`,
+  ]);
+}
+
+export async function listTrashedCollections(clerkUserId: string): Promise<Collection[]> {
+  const results = await sql.transaction((tx) => [
+    tx`SET LOCAL ROLE starboard_app`,
+    tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`SELECT collections.id, collections.source_id AS "sourceId", parent.id AS "parentId", collections.name, collections.description, collections.color,
+          count(bookmarks.id)::int AS "bookmarkCount"
+       FROM collections LEFT JOIN collections parent ON parent.owner_id = collections.owner_id
+         AND (parent.id = collections.parent_id OR (parent.source_id = collections.parent_source_id AND collections.parent_id IS NULL))
+         AND parent.deleted_at IS NOT NULL
+       LEFT JOIN bookmarks ON bookmarks.collection_id = collections.id AND bookmarks.deleted_at IS NULL
+       WHERE collections.deleted_at IS NOT NULL
+       GROUP BY collections.id, parent.id ORDER BY collections.deleted_at DESC`,
+  ]);
+  return groupImportedCollections((results[2] ?? []) as StoredCollection[]);
+}
+
+export async function restoreTrashedCollections(clerkUserId: string, ids: string[] | null) {
+  await sql.transaction((tx) => [
+    tx`SET LOCAL ROLE starboard_app`,
+    tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`WITH RECURSIVE targets AS (
+         SELECT id, owner_id, source_id, deleted_at FROM collections
+         WHERE (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[])) AND deleted_at IS NOT NULL
+           AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})
+         UNION
+         SELECT child.id, child.owner_id, child.source_id, child.deleted_at FROM collections child
+         JOIN targets parent ON child.owner_id = parent.owner_id
+           AND (child.parent_id = parent.id OR (parent.source_id IS NOT NULL AND child.parent_source_id = parent.source_id))
+           AND child.deleted_at = parent.deleted_at
+       )
+       UPDATE collections SET deleted_at = NULL, updated_at = now()
+       WHERE id IN (SELECT id FROM targets)`,
+  ]);
+}
+
+export async function permanentlyDeleteTrashedCollections(clerkUserId: string, ids: string[] | null) {
+  await sql.transaction((tx) => [
+    tx`SET LOCAL ROLE starboard_app`,
+    tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
+    tx`WITH RECURSIVE targets AS (
+         SELECT id, owner_id, source_id FROM collections
+         WHERE (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[])) AND deleted_at IS NOT NULL
+           AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})
+         UNION
+         SELECT child.id, child.owner_id, child.source_id FROM collections child
+         JOIN targets parent ON child.owner_id = parent.owner_id
+           AND (child.parent_id = parent.id OR (parent.source_id IS NOT NULL AND child.parent_source_id = parent.source_id))
+         WHERE child.deleted_at IS NOT NULL
+       )
+       DELETE FROM collections WHERE id IN (SELECT id FROM targets)`,
   ]);
 }
 
@@ -99,7 +168,7 @@ export async function updateCollections(clerkUserId: string, ids: string[], name
     tx`SET LOCAL ROLE starboard_app`,
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
     tx`UPDATE collections SET name = ${name}, description = ${description}, color = ${color}, updated_at = now()
-       WHERE id = ANY(${ids}::uuid[])
+       WHERE id = ANY(${ids}::uuid[]) AND deleted_at IS NULL
          AND owner_id = (SELECT id FROM app_users WHERE clerk_user_id = ${clerkUserId})`,
   ]);
 }
@@ -119,7 +188,8 @@ export async function importBookmarks(clerkUserId: string, items: ImportedBookma
          AS incoming("sourceId" text, name text, "parentSourceId" text)
        WHERE users.clerk_user_id = ${clerkUserId}
        ON CONFLICT (owner_id, source_id) DO UPDATE
-         SET name = EXCLUDED.name, parent_source_id = EXCLUDED.parent_source_id, updated_at = now()`,
+         SET name = EXCLUDED.name, parent_source_id = EXCLUDED.parent_source_id, updated_at = now()
+         WHERE collections.deleted_at IS NULL`,
     tx`INSERT INTO collections (owner_id, source_id, name)
        SELECT DISTINCT users.id, incoming."folderSourceId", incoming."folderName"
        FROM app_users users
@@ -128,29 +198,33 @@ export async function importBookmarks(clerkUserId: string, items: ImportedBookma
        WHERE users.clerk_user_id = ${clerkUserId}
          AND incoming."folderSourceId" IS NOT NULL
        ON CONFLICT (owner_id, source_id) DO UPDATE
-         SET name = EXCLUDED.name, updated_at = now()`,
+         SET name = EXCLUDED.name, updated_at = now()
+         WHERE collections.deleted_at IS NULL`,
     tx`INSERT INTO bookmarks (owner_id, source_id, collection_id, title, url)
        SELECT users.id, incoming."sourceId", collections.id, incoming.title, incoming.url
        FROM app_users users
        CROSS JOIN jsonb_to_recordset(${payload}::jsonb)
          AS incoming("sourceId" text, "folderSourceId" text, title text, url text, "targetId" uuid)
        LEFT JOIN collections ON collections.owner_id = users.id
-         AND collections.source_id = incoming."folderSourceId"
+         AND collections.source_id = incoming."folderSourceId" AND collections.deleted_at IS NULL
        WHERE users.clerk_user_id = ${clerkUserId}
          AND incoming."targetId" IS NULL
        ON CONFLICT (owner_id, source_id) DO UPDATE
          SET title = CASE WHEN bookmarks.is_user_edited THEN bookmarks.title ELSE EXCLUDED.title END,
              url = CASE WHEN bookmarks.is_user_edited THEN bookmarks.url ELSE EXCLUDED.url END,
-             collection_id = CASE WHEN bookmarks.is_user_edited THEN bookmarks.collection_id ELSE EXCLUDED.collection_id END,
+             collection_id = CASE WHEN bookmarks.is_user_edited OR EXISTS (
+               SELECT 1 FROM collections saved WHERE saved.id = bookmarks.collection_id AND saved.deleted_at IS NOT NULL
+             ) THEN bookmarks.collection_id ELSE EXCLUDED.collection_id END,
              updated_at = now()`,
     tx`UPDATE bookmarks SET title = incoming.title, url = incoming.url,
          collection_id = collections.id, updated_at = now(), is_user_edited = true
        FROM app_users users
        CROSS JOIN jsonb_to_recordset(${payload}::jsonb)
          AS incoming("targetId" uuid, "folderSourceId" text, title text, url text)
-       LEFT JOIN collections ON collections.owner_id = users.id AND collections.source_id = incoming."folderSourceId"
+       LEFT JOIN collections ON collections.owner_id = users.id AND collections.source_id = incoming."folderSourceId" AND collections.deleted_at IS NULL
        WHERE bookmarks.id = incoming."targetId" AND bookmarks.owner_id = users.id
-         AND users.clerk_user_id = ${clerkUserId}`,
+         AND users.clerk_user_id = ${clerkUserId}
+         AND NOT EXISTS (SELECT 1 FROM collections saved WHERE saved.id = bookmarks.collection_id AND saved.deleted_at IS NOT NULL)`,
   ]);
   return planned.length;
 }
@@ -163,8 +237,9 @@ export async function listBookmarks(clerkUserId: string): Promise<SavedBookmark[
     tx`SELECT bookmarks.id, bookmarks.title, bookmarks.url, bookmarks.description,
          collections.id AS "collectionId", collections.name AS "collectionName",
          collections.color AS "collectionColor"
-       FROM bookmarks LEFT JOIN collections ON collections.id = bookmarks.collection_id
+       FROM bookmarks LEFT JOIN collections ON collections.id = bookmarks.collection_id AND collections.deleted_at IS NULL
        WHERE bookmarks.deleted_at IS NULL
+         AND (bookmarks.collection_id IS NULL OR collections.id IS NOT NULL)
        ORDER BY bookmarks.created_at DESC, bookmarks.id DESC`,
   ]);
   const canonicalIds = new Map(collections.flatMap((collection) => collection.memberIds.map((id) => [id, collection.id] as const)));
@@ -205,7 +280,7 @@ export async function createBookmark(clerkUserId: string, input: BookmarkInput) 
     tx`INSERT INTO bookmarks (owner_id, collection_id, title, url, description)
        SELECT users.id, collections.id, ${input.title}, ${input.url}, ${input.description}
        FROM app_users users
-       LEFT JOIN collections ON collections.id = ${input.collectionId}::uuid AND collections.owner_id = users.id
+       LEFT JOIN collections ON collections.id = ${input.collectionId}::uuid AND collections.owner_id = users.id AND collections.deleted_at IS NULL
        WHERE users.clerk_user_id = ${clerkUserId}
          AND (${input.collectionId}::uuid IS NULL OR collections.id IS NOT NULL)
        RETURNING id`,
@@ -219,11 +294,11 @@ export async function updateBookmark(clerkUserId: string, id: string, input: Boo
     tx`SELECT set_config('app.user_id', ${clerkUserId}, true)`,
     tx`UPDATE bookmarks SET title = ${input.title}, url = ${input.url},
          description = ${input.description}, collection_id = (
-           SELECT id FROM collections WHERE id = ${input.collectionId}::uuid
+           SELECT id FROM collections WHERE id = ${input.collectionId}::uuid AND deleted_at IS NULL
          ), is_user_edited = true, updated_at = now()
        WHERE id = ${id}
          AND (${input.collectionId}::uuid IS NULL OR EXISTS (
-           SELECT 1 FROM collections WHERE id = ${input.collectionId}::uuid
+           SELECT 1 FROM collections WHERE id = ${input.collectionId}::uuid AND deleted_at IS NULL
          ))
        RETURNING id`,
   ]);
