@@ -28,15 +28,15 @@ export function DashboardSidebar({
   id,
   onClose,
   mobile = false,
-}: {
+}: Readonly<{
   collections: Collection[];
   id?: string;
   onClose?: () => void;
   mobile?: boolean;
-}) {
+}>) {
   const pathname = usePathname();
   const [creatingBookmark, setCreatingBookmark] = useState(false);
-  const selectedCollectionId = pathname.match(/^\/dashboard\/collections\/([0-9a-f-]+)$/i)?.[1];
+  const selectedCollectionId = new RegExp(/^\/dashboard\/collections\/([0-9a-f-]+)$/i).exec(pathname)?.[1];
 
   return (
     <aside
@@ -51,7 +51,6 @@ export function DashboardSidebar({
         {onClose && (
           <button
             type="button"
-            autoFocus={mobile}
             onClick={onClose}
             aria-label="Close sidebar"
             aria-expanded={true}

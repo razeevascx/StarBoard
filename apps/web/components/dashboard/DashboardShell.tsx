@@ -59,10 +59,10 @@ function setSidebarOpen(next: boolean) {
 export function DashboardShell({
   collections,
   children,
-}: {
+}: Readonly<{
   collections: Collection[];
   children: ReactNode;
-}) {
+}>) {
   const open = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const desktop = useSyncExternalStore(subscribeViewport, getDesktopSnapshot, getServerSnapshot);
   const [mobilePath, setMobilePath] = useState<string | null>(null);

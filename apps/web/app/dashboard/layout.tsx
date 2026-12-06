@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
   const { userId } = await auth.protect();
   const collections = await listCollections(userId);
 

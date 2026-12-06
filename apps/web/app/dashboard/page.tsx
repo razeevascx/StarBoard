@@ -27,7 +27,7 @@ export default async function DashboardPage() {
         <SectionHeading
           as="h1"
           id="dashboard-title"
-          title={name ? `Welcome, ${name}.` : "Welcome to StartBoard."}
+          title={name ? `Welcome, ${name}!` : "Welcome to StartBoard."}
           description="Make yourself at home. Set up your browser and manage your account in one place."
         />
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
