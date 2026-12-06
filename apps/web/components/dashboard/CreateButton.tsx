@@ -11,9 +11,9 @@ import type { Collection } from "@/lib/library";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 
-export function CreateButton({ collections, collectionOnly = false }: { collections: Collection[]; collectionOnly?: boolean }) {
+export function CreateButton({ collections, initialKind = "collection" }: { collections: Collection[]; initialKind?: "bookmark" | "collection" }) {
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<"bookmark" | "collection">(collectionOnly ? "collection" : "bookmark");
+  const [kind, setKind] = useState<"bookmark" | "collection">(initialKind);
   const [color, setColor] = useState<string>(COLLECTION_COLORS[0].value);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -41,13 +41,13 @@ export function CreateButton({ collections, collectionOnly = false }: { collecti
 
   return (
     <>
-      <button type="button" aria-label={collectionOnly ? "Add Collection" : "Add bookmark or collection"} title={collectionOnly ? "Add Collection" : "Add bookmark or collection"} onClick={() => setOpen(true)} className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ctp-mauve text-sm text-ctp-base transition-colors hover:bg-ctp-lavender ${collectionOnly ? "px-4" : "w-11"}`}>
+      <button type="button" aria-label="Add New" title="Add bookmark or collection" onClick={() => { setKind(initialKind); setOpen(true); }} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-ctp-mauve px-4 text-sm text-ctp-base transition-colors hover:bg-ctp-lavender">
         <Plus className="size-4" aria-hidden="true" />
-        {collectionOnly && "Add Collection"}
+        Add New
       </button>
       {open && (
         <EditorDialog title={kind === "bookmark" ? "Add bookmark" : "Add collection"} onClose={() => setOpen(false)}>
-          {!collectionOnly && <Tabs
+          <Tabs
             value={kind}
             onValueChange={(value) => {
               setKind(value === "collection" ? "collection" : "bookmark");
@@ -59,11 +59,12 @@ export function CreateButton({ collections, collectionOnly = false }: { collecti
               <TabsTrigger value="bookmark">Bookmark</TabsTrigger>
               <TabsTrigger value="collection">Collection</TabsTrigger>
             </TabsList>
-          </Tabs>}
+          </Tabs>
           {kind === "bookmark" ? (
             <BookmarkForm collections={collections} defaultCollectionId={selectedCollectionId} onSaved={() => setOpen(false)} />
           ) : (
             <form onSubmit={submitCollection} className="space-y-4">
+              {selectedCollectionId && <input type="hidden" name="parentId" value={selectedCollectionId} />}
               <label className="block space-y-1.5 text-sm font-medium text-ctp-subtext1">
                 <span>Name</span>
                 <input name="name" required maxLength={120} placeholder="e.g. Inspo" className="min-h-11 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 text-ctp-text outline-none focus:border-ctp-mauve" />
