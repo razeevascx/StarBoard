@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { Suspense, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { deleteCollectionsAction, updateCollectionsAction } from "@/app/dashboard/collections/actions";
@@ -8,14 +8,15 @@ import { deleteBookmarkAction, updateBookmarkAction } from "@/app/dashboard/book
 import { toast } from "@/components/hangry-ui/components/toast";
 import { Folder, List, Search, Grid, Plus, Pencil, Trash2, Check, ChevronDown, X } from "./pika-icons";
 import type { Collection, SavedBookmark } from "@/lib/library";
-import { BookmarkCard } from "./BookmarkCard";
+import type { Previewed } from "@/lib/preview";
+import { BookmarkCard, BookmarkCardFallback } from "./BookmarkCard";
 import { EditorDialog } from "./EditorDialog";
 import { FolderCard } from "./FolderCard";
 import { CreateButton } from "./CreateButton";
 import { COLLECTION_COLORS, collectionColor } from "@/lib/collection-colors";
 import { Button } from "@/components/hangry-ui/components/button";
 
-export function CollectionView({ collection, bookmarks, collections, subfolders }: Readonly<{ collection: Collection; bookmarks: SavedBookmark[]; collections: Collection[]; subfolders: Collection[] }>) {
+export function CollectionView({ collection, bookmarks, collections, subfolders }: Readonly<{ collection: Collection; bookmarks: Previewed<SavedBookmark>[]; collections: Collection[]; subfolders: Collection[] }>) {
   const router = useRouter();
   const [actionPending, startAction] = useTransition();
   const [editing, setEditing] = useState<Collection | null>(null);
@@ -101,13 +102,17 @@ export function CollectionView({ collection, bookmarks, collections, subfolders 
         </Popover.Content>
       </Popover.Root> : <button type="button" disabled={actionPending} aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelectedFolders(new Set()); setSelectedBookmarks(new Set()); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-ctp-surface1 px-4 text-sm text-ctp-subtext1 hover:bg-ctp-surface0"><Check className="size-4 rounded-md bg-ctp-surface0" aria-hidden="true" />{selecting ? "Done" : "Select"}</button>}
       <div role="group" aria-label="Collection view" className="flex h-11 shrink-0 items-center gap-2 rounded-md border border-ctp-surface1 p-1"><button type="button" aria-label="Grid view" aria-pressed={view !== "list"} onClick={() => setView(3)} className={`rounded p-2 ${view !== "list" ? "bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext0 hover:bg-ctp-surface0"}`}><Grid className="size-4" aria-hidden="true" /></button><button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")} className={`rounded p-2 ${view === "list" ? "bg-ctp-mauve/15 text-ctp-mauve" : "text-ctp-subtext0 hover:bg-ctp-surface0"}`}><List className="size-4" aria-hidden="true" /></button></div>
-      <CreateButton collections={collections} initialKind="bookmark" />
+      <CreateButton collections={collections} initialKind="bookmark" defaultCollectionId={collection.id} />
     </div>
     {subfolders.length > 0 && <section aria-label="Subfolders" className="mt-2"><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{subfolders.map((folder) => <li key={folder.id}><FolderCard href={`/dashboard/collections/${folder.id}`} name={folder.name} description={folder.description} bookmarkCount={folder.bookmarkCount} color={collectionColor(folder.id, folder.color)} selection={selecting && <input type="checkbox" checked={selectedFolders.has(folder.id)} onChange={() => toggleFolder(folder.id)} aria-label={`Select ${folder.name}`} className="size-4 accent-ctp-mauve" />} onSelect={selecting ? () => toggleFolder(folder.id) : undefined} actions={!selecting && <>
       <button type="button" aria-label={`Edit ${folder.name}`} title="Edit collection" disabled={actionPending} onClick={() => { setEditing(folder); setEditColor(collectionColor(folder.id, folder.color)); }} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text disabled:opacity-50"><Pencil className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" /></button>
       <button type="button" aria-label={`Move ${folder.name} to Trash`} title="Move to Trash" disabled={actionPending} onClick={() => deleteFolder(folder)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-red/10 hover:text-ctp-red disabled:opacity-50"><Trash2 className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" /></button>
     </>} /></li>)}</ul></section>}
-    {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "list" ? "grid-cols-1 sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3"}`}>{filtered.map((bookmark) => <BookmarkCard key={bookmark.id} bookmark={bookmark} collections={collections} compact={view === "list"} selecting={selecting} selected={selectedBookmarks.has(bookmark.id)} onSelect={() => toggleBookmark(bookmark.id)} />)}</ul> : <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length ? "No bookmarks match your search." : subfolders.length ? "No bookmarks saved directly in this folder." : "No bookmarks in this collection yet."}</p>}
+    {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "list" ? "grid-cols-1 sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3"}`}>{filtered.map((bookmark) => (
+      <Suspense key={bookmark.id} fallback={<BookmarkCardFallback compact={view === "list"} />}>
+        <BookmarkCard bookmark={bookmark} collections={collections} compact={view === "list"} selecting={selecting} selected={selectedBookmarks.has(bookmark.id)} onSelect={() => toggleBookmark(bookmark.id)} />
+      </Suspense>
+    ))}</ul> : <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length ? "No bookmarks match your search." : subfolders.length ? "No bookmarks saved directly in this folder." : "No bookmarks in this collection yet."}</p>}
     {choosingCollection && <EditorDialog title="Move selected bookmarks to collection" onClose={() => { if (!actionPending) setChoosingCollection(false); }}><label className="block space-y-2 text-sm text-ctp-subtext1"><span>Collection</span><select value={targetCollection} disabled={actionPending} onChange={(event) => setTargetCollection(event.target.value)} className="min-h-11 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3"><option value="" disabled>Choose a collection</option>{collections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button type="button" disabled={actionPending || !targetCollection} onClick={() => runBookmarkAction("collection")} className="mt-4 min-h-11 rounded-md bg-ctp-mauve px-4 text-sm text-ctp-base disabled:opacity-50">{actionPending ? "Moving…" : `Move ${selectedBookmarks.size} selected`}</button></EditorDialog>}
     {editing && <EditorDialog title="Edit collection" onClose={() => { if (!actionPending) setEditing(null); }}>
       <form onSubmit={saveEdit} className="space-y-4">

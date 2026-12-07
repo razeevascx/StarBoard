@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Palette, Plus } from "./pika-icons";
 import { createCollectionAction } from "@/app/dashboard/collections/actions";
 import { Tabs, TabsList, TabsTrigger } from "@/components/hangry-ui/components/tabs";
@@ -11,15 +11,13 @@ import type { Collection } from "@/lib/library";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 
-export function CreateButton({ collections, initialKind = "collection" }: { collections: Collection[]; initialKind?: "bookmark" | "collection" }) {
+export function CreateButton({ collections, initialKind = "collection", defaultCollectionId }: { collections: Collection[]; initialKind?: "bookmark" | "collection"; defaultCollectionId?: string }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"bookmark" | "collection">(initialKind);
   const [color, setColor] = useState<string>(COLLECTION_COLORS[0].value);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const pathname = usePathname();
-  const selectedCollectionId = pathname.match(/^\/dashboard\/collections\/([0-9a-f-]+)$/i)?.[1];
 
   const submitCollection = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,10 +59,10 @@ export function CreateButton({ collections, initialKind = "collection" }: { coll
             </TabsList>
           </Tabs>
           {kind === "bookmark" ? (
-            <BookmarkForm collections={collections} defaultCollectionId={selectedCollectionId} onSaved={() => setOpen(false)} />
+            <BookmarkForm collections={collections} defaultCollectionId={defaultCollectionId} onSaved={() => setOpen(false)} />
           ) : (
             <form onSubmit={submitCollection} className="space-y-4">
-              {selectedCollectionId && <input type="hidden" name="parentId" value={selectedCollectionId} />}
+              {defaultCollectionId && <input type="hidden" name="parentId" value={defaultCollectionId} />}
               <label className="block space-y-1.5 text-sm font-medium text-ctp-subtext1">
                 <span>Name</span>
                 <input name="name" required maxLength={120} placeholder="e.g. Inspo" className="min-h-11 w-full rounded-md border border-ctp-surface1 bg-ctp-base px-3 text-ctp-text outline-none focus:border-ctp-mauve" />

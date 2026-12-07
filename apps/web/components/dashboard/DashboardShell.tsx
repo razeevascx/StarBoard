@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, use, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Brand } from "@/components/Brand";
 import { PanelLeftOpen } from "./pika-icons";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -56,28 +55,44 @@ function setSidebarOpen(next: boolean) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+function SidebarFallback({ mobile = false }: { mobile?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={
+        mobile
+          ? "h-dvh w-full bg-ctp-mantle"
+          : "hidden h-dvh w-72 shrink-0 border-r border-ctp-surface1/40 bg-ctp-mantle/50 md:block"
+      }
+    />
+  );
+}
+
 export function DashboardShell({
   collections,
   children,
 }: Readonly<{
-  collections: Collection[];
+  collections: Promise<Collection[]>;
   children: ReactNode;
 }>) {
   const open = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const desktop = useSyncExternalStore(subscribeViewport, getDesktopSnapshot, getServerSnapshot);
-  const [mobilePath, setMobilePath] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const sidebarId = useId();
-  const pathname = usePathname();
-  const mobileOpen = !desktop && mobilePath === pathname;
+  const drawerOpen = !desktop && mobileOpen;
   const mobileSidebarId = `${sidebarId}-mobile`;
+
+  useEffect(() => {
+    if (desktop) setMobileOpen(false);
+  }, [desktop]);
 
   useEffect(() => {
     const drawer = drawerRef.current;
     if (!drawer) return;
-    if (mobileOpen && !drawer.open) drawer.showModal();
-    if (!mobileOpen && drawer.open) drawer.close();
-  }, [mobileOpen]);
+    if (drawerOpen && !drawer.open) drawer.showModal();
+    if (!drawerOpen && drawer.open) drawer.close();
+  }, [drawerOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -96,29 +111,31 @@ export function DashboardShell({
       }
       event.preventDefault();
       if (desktop) setSidebarOpen(!getSnapshot());
-      else setMobilePath((current) => current === pathname ? null : pathname);
+      else setMobileOpen((current) => !current);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [desktop, pathname]);
+  }, [desktop]);
 
   return (
     <div className="flex min-h-screen flex-col bg-ctp-base text-ctp-text">
       <div className="flex w-full flex-1 flex-col md:flex-row">
         {open && (
           <div className="hidden md:contents">
-          <DashboardSidebar
-            id={sidebarId}
-            collections={collections}
-            onClose={() => setSidebarOpen(false)}
-          />
+            <Suspense fallback={<SidebarFallback />}>
+              <SidebarWithCollections
+                id={sidebarId}
+                collections={collections}
+                onClose={() => setSidebarOpen(false)}
+              />
+            </Suspense>
           </div>
         )}
         <dialog
           ref={drawerRef}
           id={mobileSidebarId}
           aria-label="Dashboard navigation"
-          onClose={() => setMobilePath(null)}
+          onClose={() => setMobileOpen(false)}
           onClick={(event) => {
             if (event.target !== event.currentTarget) return;
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -128,7 +145,9 @@ export function DashboardShell({
           }}
           className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overscroll-contain border-0 bg-ctp-mantle p-0 text-ctp-text backdrop:overflow-hidden backdrop:bg-ctp-crust/70 backdrop:overscroll-contain"
         >
-          <DashboardSidebar collections={collections} onClose={() => drawerRef.current?.close()} mobile />
+          <Suspense fallback={<SidebarFallback mobile />}>
+            <SidebarWithCollections collections={collections} onClose={() => drawerRef.current?.close()} mobile />
+          </Suspense>
         </dialog>
         <main className="relative min-w-0 flex-1 px-4 pb-20 pt-20 sm:px-8 sm:pb-24 sm:pt-24 md:pt-2 md:pb-2">
           {(!desktop || !open) && (
@@ -136,9 +155,9 @@ export function DashboardShell({
             <Brand showWordmark={false} />
             <button
               type="button"
-              onClick={() => desktop ? setSidebarOpen(true) : setMobilePath(pathname)}
+              onClick={() => desktop ? setSidebarOpen(true) : setMobileOpen(true)}
               aria-label="Open sidebar"
-              aria-expanded={mobileOpen}
+              aria-expanded={drawerOpen}
               aria-controls={desktop ? sidebarId : mobileSidebarId}
               title="Open sidebar (⌘B)"
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-ctp-surface1/70 bg-ctp-mantle/90 text-ctp-subtext1 shadow-sm backdrop-blur-sm transition-colors hover:border-ctp-mauve/60 hover:bg-ctp-surface0 hover:text-ctp-text"
@@ -154,4 +173,16 @@ export function DashboardShell({
       </div>
     </div>
   );
+}
+
+function SidebarWithCollections({
+  collections,
+  ...props
+}: Readonly<{
+  collections: Promise<Collection[]>;
+  id?: string;
+  onClose?: () => void;
+  mobile?: boolean;
+}>) {
+  return <DashboardSidebar {...props} collections={use(collections)} />;
 }

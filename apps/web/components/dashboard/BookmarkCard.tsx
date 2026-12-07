@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { use, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,15 +11,13 @@ import { Card, CardContent, CardFooter } from "@/components/hangry-ui/components
 import { toast } from "@/components/hangry-ui/components/toast";
 import { collectionColor } from "@/lib/collection-colors";
 import type { Collection, SavedBookmark } from "@/lib/library";
+import type { Previewed } from "@/lib/preview";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 
-export function BookmarkCard({ bookmark, collections, compact = false, selecting = false, selected = false, onSelect }: { bookmark: SavedBookmark; collections: Collection[]; compact?: boolean; selecting?: boolean; selected?: boolean; onSelect?: () => void }) {
+export function BookmarkCard({ bookmark, collections, compact = false, selecting = false, selected = false, onSelect }: Readonly<{ bookmark: Previewed<SavedBookmark>; collections: Collection[]; compact?: boolean; selecting?: boolean; selected?: boolean; onSelect?: () => void }>) {
   const router = useRouter();
-  const cardRef = useRef<HTMLLIElement>(null);
-  const requestedPreview = useRef(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const { ogImageUrl: imageUrl, faviconUrl } = use(bookmark.preview);
   const [imageFailed, setImageFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -30,25 +28,6 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
   const favicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
   const largeFavicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
   const color = bookmark.collectionId ? collectionColor(bookmark.collectionId, bookmark.collectionColor) : null;
-
-  useEffect(() => {
-    if (requestedPreview.current || !cardRef.current) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting || requestedPreview.current) return;
-      requestedPreview.current = true;
-      observer.disconnect();
-      void fetch(`/api/bookmarks/${bookmark.id}/preview`, { credentials: "same-origin" })
-        .then((response) => response.ok ? response.json() as Promise<{ ogImageUrl: string | null; faviconUrl: string | null }> : null)
-        .then((preview) => {
-          if (!preview) return;
-          setImageUrl(preview.ogImageUrl);
-          setFaviconUrl(preview.faviconUrl);
-          setFaviconFailed(false);
-        }).catch(() => {});
-    }, { rootMargin: "250px" });
-    observer.observe(cardRef.current);
-    return () => observer.disconnect();
-  }, [bookmark.id]);
 
   const confirmRemove = () => {
     setError("");
@@ -67,9 +46,9 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
   };
 
   return (
-    <li ref={cardRef} className="group">
+    <li className="group min-w-0">
 
-      <Card onClick={(event) => { if (!selecting || !onSelect || (event.target as HTMLElement).closest("a,button,input")) return; onSelect(); }} className={`h-full max-w-none gap-0 overflow-hidden p-0 outline outline-1 outline-ctp-surface1/60 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))] ${selected ? "ring-2 ring-ctp-mauve/70" : ""} ${selecting ? "cursor-pointer" : ""}`}>
+      <Card onClick={(event) => { if (!selecting || !onSelect || (event.target as HTMLElement).closest("a,button,input")) return; onSelect(); }} className={`h-auto w-full min-w-0 max-w-full gap-0 overflow-hidden p-0 outline outline-1 outline-ctp-surface1/60 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))] ${selected ? "ring-2 ring-ctp-mauve/70" : ""} ${selecting ? "cursor-pointer" : ""}`}>
         <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden rounded-md border border-ctp-surface1/60 bg-ctp-surface0/50 p-2"}>
           {imageUrl && !imageFailed ? (
             <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="!inset-2 !h-[calc(100%-1rem)] !w-[calc(100%-1rem)] rounded-md border border-ctp-surface1/60 object-cover" onError={() => setImageFailed(true)} />
@@ -80,32 +59,32 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
             </div>
           )}
         </div>
-        <CardContent className="flex flex-1 flex-col p-1">
-          <h2 className="p-2 text-base font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex max-w-full items-center gap-1 text-ctp-text hover:text-ctp-mauve">
+        <CardContent className="flex min-w-0 flex-1 flex-col p-1">
+          <h2 className="min-w-0 p-2 text-base font-semibold leading-snug"><a href={bookmark.url} target="_blank" rel="noopener noreferrer" title={bookmark.title} className="inline-flex min-w-0 max-w-full items-center gap-1 text-ctp-text hover:text-ctp-mauve">
             {!faviconFailed ? <Image src={favicon} alt="" width={20} height={20} unoptimized className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1 object-contain" onError={() => setFaviconFailed(true)} /> : <Globe2 className="size-5 shrink-0 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />}
             <span aria-hidden="true" className="text-ctp-surface1">|</span>
-            <span className="truncate">{bookmark.title}</span>
+            <span className="min-w-0 flex-1 truncate">{bookmark.title}</span>
             <ExternalLink className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
           </a></h2>
-          {bookmark.description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{bookmark.description}</p>}
+          {bookmark.description && <p className="mt-2 min-w-0 break-words line-clamp-2 text-sm leading-relaxed text-ctp-subtext0">{bookmark.description}</p>}
           {error && <p role="alert" className="mt-2 text-xs text-ctp-red">{error}</p>}
         </CardContent>
-        <CardFooter className="mt-auto justify-between gap-0 border-border/60 px-2 py-1 pt-1">
+        <CardFooter className="mt-auto flex-wrap justify-between gap-x-1 gap-y-1 border-border/60 px-2 py-1 pt-1">
           <div className="flex min-w-0 flex-1 items-center gap-1">
             {selecting && <label className="inline-flex shrink-0 cursor-pointer items-center px-2.5 py-1">
               <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${bookmark.title}`} className="size-4 cursor-pointer accent-ctp-mauve" />
             </label>}
           {bookmark.collectionId && bookmark.collectionName && color ? (
-            <Link href={`/dashboard/collections/${bookmark.collectionId}`} className="max-w-[70%] truncate rounded-md border px-2.5 py-1 text-xs font-medium hover:opacity-80" style={{ color, backgroundColor: `${color}1f`, borderColor: `${color}55` }}>
+            <Link href={`/dashboard/collections/${bookmark.collectionId}`} className="min-w-0 max-w-[70%] truncate rounded-md border px-2.5 py-1 text-xs font-medium hover:opacity-80" style={{ color, backgroundColor: `${color}1f`, borderColor: `${color}55` }}>
               {bookmark.collectionName}
             </Link>
           ) : <span className="text-xs text-ctp-overlay0">Unfiled</span>}
           </div>
-          <div className="flex items-center gap-0">
-            <button type="button" aria-label={`Edit ${bookmark.title}`} title="Edit bookmark" onClick={() => setEditing(true)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text">
+          <div className="flex shrink-0 items-center gap-0">
+            <button type="button" aria-label={`Edit ${bookmark.title}`} title="Edit bookmark" onClick={() => setEditing(true)} className="shrink-0 rounded p-2 text-ctp-subtext0 hover:bg-ctp-surface0 hover:text-ctp-text">
               <Pencil className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />
             </button>
-            <button type="button" aria-label={`Delete ${bookmark.title}`} title="Move to Trash" disabled={pending} onClick={() => setConfirmingDelete(true)} className="rounded p-2 text-ctp-subtext0 hover:bg-ctp-red/10 hover:text-ctp-red disabled:opacity-50">
+            <button type="button" aria-label={`Delete ${bookmark.title}`} title="Move to Trash" disabled={pending} onClick={() => setConfirmingDelete(true)} className="shrink-0 rounded p-2 text-ctp-subtext0 hover:bg-ctp-red/10 hover:text-ctp-red disabled:opacity-50">
               <Trash2 className="size-5 rounded-md bg-ctp-surface0 p-1" aria-hidden="true" />
             </button>
           </div>
@@ -137,6 +116,27 @@ export function BookmarkCard({ bookmark, collections, compact = false, selecting
           </div>
         </EditorDialog>
       )}
+    </li>
+  );
+}
+
+export function BookmarkCardFallback({ compact = false }: { compact?: boolean }) {
+  return (
+    <li aria-hidden="true" className="min-w-0">
+      <Card className="h-auto w-full min-w-0 max-w-full gap-0 overflow-hidden p-0">
+        {!compact && <div className="aspect-[16/9] animate-pulse bg-ctp-surface0/50" />}
+        <CardContent className="flex min-w-0 flex-1 flex-col p-1">
+          <div className="m-2 h-5 w-3/4 animate-pulse rounded bg-ctp-surface0/50" />
+          <div className="mx-2 mt-2 h-8 animate-pulse rounded bg-ctp-surface0/40" />
+        </CardContent>
+        <CardFooter className="mt-auto flex-wrap justify-between gap-x-1 gap-y-1 border-border/60 px-2 py-1 pt-1">
+          <div className="h-6 w-20 animate-pulse rounded bg-ctp-surface0/50" />
+          <div className="flex gap-1">
+            <div className="size-9 animate-pulse rounded bg-ctp-surface0/50" />
+            <div className="size-9 animate-pulse rounded bg-ctp-surface0/50" />
+          </div>
+        </CardFooter>
+      </Card>
     </li>
   );
 }

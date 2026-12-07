@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cacheLife } from "next/cache";
 import { GitHubDark, XDark } from "@ridemountainpig/svgl-react";
 import { Brand } from "@/components/Brand";
 import { Footer as HangryFooter } from "@/components/hangry-ui/blocks/footer";
@@ -33,7 +34,15 @@ const footerGroups = [
   },
 ] as const;
 
-export function Footer() {
+async function getCopyrightYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
+export async function Footer() {
+  const year = await getCopyrightYear();
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-8 md:px-6">
       <HangryFooter
@@ -41,7 +50,7 @@ export function Footer() {
         brandSlot={<Brand />}
         description="A calm, customizable browser start page for bookmarks, quick links, and everything you need in a new tab."
         groups={footerGroups}
-        copyright={`© ${new Date().getFullYear()} StartBoard`}
+        copyright={`© ${year} StartBoard`}
         className="rounded-lg border-ctp-surface1/60 bg-ctp-mantle/60"
         bottomRight={
           <div className="flex flex-wrap items-center gap-3">

@@ -16,8 +16,10 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     "unknown";
   const identifier = userId ? `user:${userId}` : `ip:${ip}`;
 
-  // 3. Apply the rate limit check
-  const rate = checkRateLimit(`api-limit:${identifier}`, 60, 60_000);
+  const isBookmarkPreview =
+    request.method === "GET" &&
+    /^\/api\/bookmarks\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/preview$/i.test(request.nextUrl.pathname);
+  const rate = checkRateLimit(`api-limit:${identifier}`, isBookmarkPreview ? 120 : 60, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many requests. Please retry shortly." },

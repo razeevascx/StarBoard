@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useState } from "react";
 import Image from "next/image";
 import { Check, ExternalLink, Globe2, Grid, Trash2, List, Search } from "./pika-icons";
 import type { Collection, SavedBookmark } from "@/lib/library";
 import { collectionColor } from "@/lib/collection-colors";
 import { Card, CardContent, CardFooter } from "@/components/hangry-ui/components/card";
+import type { Previewed } from "@/lib/preview";
+import { BookmarkCardFallback } from "./BookmarkCard";
 import { TrashActions } from "./TrashActions";
 import { TrashCollectionActions } from "./TrashCollectionActions";
 import { FolderIllustration } from "./FolderCard";
 
-export function TrashView({ bookmarks, collections }: { bookmarks: Pick<SavedBookmark, "id" | "title" | "url" | "description">[]; collections: Collection[] }) {
+export function TrashView({ bookmarks, collections }: { bookmarks: Previewed<Pick<SavedBookmark, "id" | "title" | "url" | "description">>[]; collections: Collection[] }) {
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [selecting, setSelecting] = useState(false);
@@ -43,43 +45,25 @@ export function TrashView({ bookmarks, collections }: { bookmarks: Pick<SavedBoo
       {filteredCollections.map((item) => <li key={item.id}><Card className="h-full max-w-none gap-0 p-0"><CardContent className="flex flex-1 flex-col items-center justify-center px-4 py-3 text-center"><FolderIllustration color={collectionColor(item.id, item.color)} /><h3 className="max-w-full truncate text-base font-semibold text-ctp-text">{item.name}</h3><p className="text-xs text-ctp-subtext0">{item.bookmarkCount} {item.bookmarkCount === 1 ? "bookmark" : "bookmarks"}</p></CardContent><CardFooter className="border-border/60 px-2 py-1 pt-1"><TrashCollectionActions collection={item} /></CardFooter></Card></li>)}
     </ul></section>}
     {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
-      {filtered.map((bookmark) => <TrashCard key={bookmark.id} bookmark={bookmark} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />)}
+      {filtered.map((bookmark) => (
+        <Suspense key={bookmark.id} fallback={<BookmarkCardFallback compact={view === "list"} />}>
+          <TrashCard bookmark={bookmark} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />
+        </Suspense>
+      ))}
     </ul> : !filteredCollections.length && <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length || collections.length ? "No items match your search." : "Trash is empty."}</p>}
 
   </>;
 }
 
-function TrashCard({ bookmark, compact, selecting, selected, onSelect }: { bookmark: Pick<SavedBookmark, "id" | "title" | "url" | "description">; compact: boolean; selecting: boolean; selected: boolean; onSelect: () => void }) {
-  const cardRef = useRef<HTMLLIElement>(null);
-  const requestedPreview = useRef(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+function TrashCard({ bookmark, compact, selecting, selected, onSelect }: { bookmark: Previewed<Pick<SavedBookmark, "id" | "title" | "url" | "description">>; compact: boolean; selecting: boolean; selected: boolean; onSelect: () => void }) {
+  const { ogImageUrl: imageUrl, faviconUrl } = use(bookmark.preview);
   const [imageFailed, setImageFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
   const host = new URL(bookmark.url).hostname;
   const favicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
   const largeFavicon = faviconUrl || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
 
-  useEffect(() => {
-    if (requestedPreview.current || !cardRef.current) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting || requestedPreview.current) return;
-      requestedPreview.current = true;
-      observer.disconnect();
-      void fetch(`/api/bookmarks/${bookmark.id}/preview`, { credentials: "same-origin" })
-        .then((response) => response.ok ? response.json() as Promise<{ ogImageUrl: string | null; faviconUrl: string | null }> : null)
-        .then((preview) => {
-          if (!preview) return;
-          setImageUrl(preview.ogImageUrl);
-          setFaviconUrl(preview.faviconUrl);
-          setFaviconFailed(false);
-        }).catch(() => {});
-    }, { rootMargin: "250px" });
-    observer.observe(cardRef.current);
-    return () => observer.disconnect();
-  }, [bookmark.id]);
-
-  return <li ref={cardRef} className="group min-w-0">
+  return <li className="group min-w-0">
     <Card onClick={(event) => { if (selecting && !(event.target as HTMLElement).closest("a,button,input")) onSelect(); }} className={`h-full max-w-none gap-0 overflow-hidden p-0 outline outline-1 outline-ctp-surface1/60 transition-colors hover:[--surface-stroke-top:color-mix(in_srgb,var(--accent)_65%,var(--border))] ${selected ? "ring-2 ring-ctp-mauve/70" : ""} ${selecting ? "cursor-pointer" : ""}`}>
       <div className={compact ? "hidden" : "relative aspect-[16/9] overflow-hidden rounded-md border border-ctp-surface1/60 bg-ctp-surface0/50 p-2"}>
         {imageUrl && !imageFailed ? <Image src={imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" unoptimized className="!inset-2 !h-[calc(100%-1rem)] !w-[calc(100%-1rem)] rounded-md border border-ctp-surface1/60 object-cover" onError={() => setImageFailed(true)} /> : <div className="flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-ctp-surface0 to-ctp-mantle text-ctp-subtext0">
