@@ -40,6 +40,10 @@ export const metadata: Metadata = {
     description,
   },
   icons: {
+    icon: [
+      { url: "/icons/startboard-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/icons/startboard-192.png",
     apple: [
       { url: "/icons/startboard-180.png", sizes: "180x180", type: "image/png" },
     ],
