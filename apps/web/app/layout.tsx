@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "@/components/hangry-ui/components/toast";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { getSiteUrl } from "@/lib/site-url";
@@ -82,6 +83,7 @@ export default function RootLayout({
           {children}
           <Toaster />
           <Analytics />
+          <SpeedInsights />
         </ClerkProvider>
       </body>
     </html>
