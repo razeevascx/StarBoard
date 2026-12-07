@@ -1,8 +1,9 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/hangry-ui/components/toast";
+import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -16,7 +17,8 @@ const geistMono = localFont({
 });
 
 const siteUrl = getSiteUrl();
-const description = "A calm, customizable browser start page for bookmarks, quick links, and everything you need in a new tab.";
+const description =
+  "A calm, customizable browser start page for bookmarks, quick links, and everything you need in a new tab.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ?? undefined,
@@ -36,6 +38,20 @@ export const metadata: Metadata = {
     title: "StartBoard — Your calm browser start page",
     description,
   },
+  icons: {
+    apple: [
+      { url: "/icons/startboard-180.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "StartBoard",
+  },
+};
+
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: "#181825",
 };
 
 export default function RootLayout({
@@ -46,6 +62,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+        <RegisterServiceWorker />
         <ClerkProvider
           signInFallbackRedirectUrl="/dashboard"
           signUpFallbackRedirectUrl="/dashboard"
