@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#181825" />
+    <title>Offline | StartBoard</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #181825;
+        color: #cdd6f4;
+      }
+
+      body {
+        box-sizing: border-box;
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 2rem;
+        place-items: center;
+      }
+
+      main {
+        max-width: 32rem;
+        text-align: center;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 8vw, 3rem);
+      }
+
+      p {
+        color: #a6adc8;
+        line-height: 1.6;
+      }
+
+      a {
+        display: inline-block;
+        margin-top: 1rem;
+        border-radius: 0.5rem;
+        background: #cba6f7;
+        color: #1e1e2e;
+        padding: 0.75rem 1rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You’re offline</h1>
+      <p>
+        StartBoard needs a connection to load your bookmarks. Reconnect and try
+        again.
+      </p>
+      <a href="/">Try again</a>
+    </main>
+  </body>
+</html>
