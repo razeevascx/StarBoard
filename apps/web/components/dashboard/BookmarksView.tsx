@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Suspense, useState, useTransition } from "react";
 import { Popover } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { deleteBookmarkAction, updateBookmarkAction } from "@/app/dashboard/bookmarks/actions";
 import { toast } from "@/components/hangry-ui/components/toast";
 import { Bookmark, Check, ChevronDown, Grid, List, Plus, Search, Trash2, X } from "./pika-icons";
 import type { Collection, SavedBookmark } from "@/lib/library";
-import { BookmarkCard } from "./BookmarkCard";
+import type { Previewed } from "@/lib/preview";
+import { BookmarkCard, BookmarkCardFallback } from "./BookmarkCard";
 import { BookmarkForm } from "./BookmarkForm";
 import { EditorDialog } from "./EditorDialog";
 
-export function BookmarksView({ bookmarks, collections }: { bookmarks: SavedBookmark[]; collections: Collection[] }) {
+export function BookmarksView({ bookmarks, collections }: { bookmarks: Previewed<SavedBookmark>[]; collections: Collection[] }) {
   const router = useRouter();
   const [actionPending, startAction] = useTransition();
   const [choosingCollection, setChoosingCollection] = useState(false);
@@ -84,7 +85,11 @@ export function BookmarksView({ bookmarks, collections }: { bookmarks: SavedBook
       <button type="button" disabled={actionPending || !targetCollection} onClick={() => runAction("collection")} className="mt-4 min-h-11 rounded-md bg-ctp-mauve px-4 text-sm text-ctp-base disabled:opacity-50">{actionPending ? "Adding…" : `Add ${selected.size} selected`}</button>
     </EditorDialog>}
     {filtered.length ? <ul className={`mt-6 grid gap-4 ${view === "grid" ? "sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
-      {filtered.map((bookmark) => <BookmarkCard key={bookmark.id} bookmark={bookmark} collections={collections} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />)}
+      {filtered.map((bookmark) => (
+        <Suspense key={bookmark.id} fallback={<BookmarkCardFallback compact={view === "list"} />}>
+          <BookmarkCard bookmark={bookmark} collections={collections} compact={view === "list"} selecting={selecting} selected={selected.has(bookmark.id)} onSelect={() => toggleSelected(bookmark.id)} />
+        </Suspense>
+      ))}
     </ul> : <p role="status" className="py-12 text-center text-sm text-ctp-subtext0">{bookmarks.length ? "No bookmarks match your search." : "No bookmarks yet. Add your first bookmark to get started."}</p>}
     {adding && <EditorDialog title="Add Bookmark" onClose={() => setAdding(false)}><BookmarkForm collections={collections} onSaved={() => setAdding(false)} /></EditorDialog>}
   </>;

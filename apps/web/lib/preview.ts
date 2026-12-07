@@ -1,11 +1,13 @@
 import "server-only";
 
+import { cacheLife } from "next/cache";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 
 export type SitePreview = { ogImageUrl: string | null; faviconUrl: string | null };
+export type Previewed<T extends { url: string }> = T & { preview: Promise<SitePreview> };
 
 function publicIPv4(address: string) {
   const parts = address.split(".").map(Number);
@@ -123,25 +125,47 @@ export async function fetchSitePreview(value: string, redirects = 0): Promise<Si
         finish({ ogImageUrl: null, faviconUrl: null });
         return;
       }
-      const chunks: Buffer[] = [];
+      let html = "";
       let length = 0;
+      let headClosed = false;
       response.on("data", (chunk: Buffer) => {
-        length += chunk.length;
-        if (length > 524_288) {
-          chunks.push(chunk.subarray(0, Math.max(0, 524_288 - (length - chunk.length))));
-          finish(parseSitePreview(Buffer.concat(chunks).toString("utf8"), url.href));
+        const part = chunk.subarray(0, 524_288 - length);
+        length += part.length;
+        html += part.toString("utf8");
+
+        if (!headClosed && /<\/head\s*>/i.test(html)) {
+          headClosed = true;
+          const preview = parseSitePreview(html, url.href);
+          if (preview.ogImageUrl) {
+            finish(preview);
+            response.destroy();
+            return;
+          }
+        }
+
+        if (length >= 524_288) {
+          finish(parseSitePreview(html, url.href));
           response.destroy();
           return;
         }
-        chunks.push(chunk);
       });
-      response.on("end", () => finish(parseSitePreview(Buffer.concat(chunks).toString("utf8"), url.href)));
+      response.on("end", () => finish(parseSitePreview(html, url.href)));
       response.on("error", () => finish({ ogImageUrl: null, faviconUrl: null }));
     });
     request.on("timeout", () => request.destroy());
     request.on("error", () => finish({ ogImageUrl: null, faviconUrl: null }));
     request.end();
   });
+}
+
+export async function getCachedSitePreview(url: string): Promise<SitePreview> {
+  "use cache";
+  cacheLife({ stale: 2_592_000, revalidate: 2_592_000, expire: 2_678_400 });
+  return fetchSitePreview(url);
+}
+
+export function withSitePreview<T extends { url: string }>(bookmark: T): Previewed<T> {
+  return { ...bookmark, preview: getCachedSitePreview(bookmark.url) };
 }
 
 export async function fetchPreviewImage(pageUrl: string) {

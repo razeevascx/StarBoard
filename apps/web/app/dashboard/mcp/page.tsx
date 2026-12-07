@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { McpConnectDocs } from "@/components/dashboard/McpConnectDocs";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -9,7 +10,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardMcpPage() {
+export default function DashboardMcpPage() {
+  return (
+    <Suspense fallback={<div role="status" className="py-12 text-center text-sm text-ctp-subtext0">Loading MCP connection details…</div>}>
+      <DashboardMcpContent />
+    </Suspense>
+  );
+}
+
+async function DashboardMcpContent() {
   await auth.protect();
 
   const productionEndpointUrl = productionResource;
